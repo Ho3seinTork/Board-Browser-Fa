@@ -344,7 +344,8 @@
         holes: holes.map(roundRect),
         z: fs ? 1e9 : c.z,
         live: !!c.url && !c.sleeping && !i.crashed && (fs || !snapMode),
-        pageZoom: round2(Math.min(5, Math.max(0.25, state.view.zoom))),
+        // The native side draws below 25% with the rasterization scale.
+        pageZoom: Math.round(Math.min(5, Math.max(0.05, state.view.zoom)) * 1000) / 1000,
       });
     }
     const msg = {
