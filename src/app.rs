@@ -255,6 +255,11 @@ impl App {
         if let Some(c) = self.closing {
             t = t.min(c + Duration::from_millis(750));
         }
+        for c in self.cards.values() {
+            if let Some(s) = c.capture_started {
+                t = t.min(s + Duration::from_millis(4100));
+            }
+        }
         t.max(Instant::now() + Duration::from_millis(5))
     }
 
@@ -330,7 +335,22 @@ impl App {
         for id in due {
             self.capture(&id, AfterCapture::Nothing);
         }
-        // A picture that never came back must not keep a page on screen.
+        // A picture that never came back must not keep a card awake...
+        let stuck: Vec<String> = self
+            .cards
+            .values()
+            .filter(|c| {
+                c.capture_started
+                    .map(|t| t.elapsed() > Duration::from_secs(4))
+                    .unwrap_or(false)
+            })
+            .map(|c| c.id.clone())
+            .collect();
+        for id in stuck {
+            self.note(format!("picture of {id} timed out"));
+            self.on_captured(&id, None);
+        }
+        // ...nor keep a page on screen.
         let mut relayout = false;
         for c in self.cards.values_mut() {
             if c.hold_for_capture
@@ -580,6 +600,9 @@ impl App {
     }
 
     fn on_captured(&mut self, id: &str, bytes: Option<Vec<u8>>) {
+        if bytes.is_none() {
+            self.note(format!("no picture of {id}"));
+        }
         if let Some(c) = self.cards.get_mut(id) {
             c.capture_started = None;
             c.last_capture = Some(Instant::now());

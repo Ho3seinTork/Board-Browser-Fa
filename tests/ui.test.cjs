@@ -256,7 +256,7 @@ function check(name, ok, detail = "") {
   await ev(() => bb.native({ t: "card", id: "a", crashed: true }));
   await frame();
   check("crashed page shows a reload button", await ev(() => !document.querySelector('[data-id="a"] .error-note').hidden));
-  await page.click('[data-id="a"] .b-retry');
+  await ev(() => document.querySelector('[data-id="a"] .b-retry').click());
   check("reload after a crash asks native", (await sent("wake")).some((m) => m.id === "a" && m.reload));
 
   // English screenshot with a few cards

@@ -1,6 +1,9 @@
 //! Win32 helpers: placing and clipping the page windows, page pictures,
 //! screenshots and synthetic input for the self-test.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use bb_core::geometry::RectI;
 use webview2_com::CapturePreviewCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
@@ -107,10 +110,13 @@ pub fn capture_preview(webview: &ICoreWebView2, done: impl FnOnce(Option<Vec<u8>
         Err(_) => return done(None),
     };
     let s2 = stream.clone();
-    let mut done = Some(done);
+    type Done = Box<dyn FnOnce(Option<Vec<u8>>)>;
+    let done: Rc<RefCell<Option<Done>>> = Rc::new(RefCell::new(Some(Box::new(done))));
+    let d2 = done.clone();
     let handler = CapturePreviewCompletedHandler::create(Box::new(move |hr| {
         let bytes = if hr.is_ok() { read_stream(&s2) } else { None };
-        if let Some(d) = done.take() {
+        let d = d2.borrow_mut().take();
+        if let Some(d) = d {
             d(bytes);
         }
         Ok(())
@@ -123,7 +129,11 @@ pub fn capture_preview(webview: &ICoreWebView2, done: impl FnOnce(Option<Vec<u8>
         )
     };
     if r.is_err() {
-        // The handler will not run; nothing else to do.
+        // The handler will not run: report no picture now.
+        let d = done.borrow_mut().take();
+        if let Some(d) = d {
+            d(None);
+        }
     }
 }
 

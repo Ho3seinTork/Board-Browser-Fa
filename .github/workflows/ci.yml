@@ -57,6 +57,13 @@ jobs:
           $bytes = [IO.File]::ReadAllBytes($exe)
           $text = [Text.Encoding]::ASCII.GetString($bytes)
           if ($text -match "WebView2Loader\.dll") { "the exe imports WebView2Loader.dll"; exit 1 }
+      - name: Use a 1920x1080 screen
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
       - name: Self-test (real input, real sites, restart and restore)
         shell: pwsh
         run: ./scripts/selftest.ps1 -Exe target\release\BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\selftest-out" -Phases "1,2"
@@ -87,7 +94,7 @@ jobs:
           $env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
           foreach ($tool in "gcc", "cl", "link", "windres") {
             $found = Get-Command $tool -ErrorAction SilentlyContinue
-            if ($found) { "$tool found at $($found.Source)" } else { "$tool: not on PATH (good)" }
+            if ($found) { "${tool} found at $($found.Source)" } else { "${tool}: not on PATH (good)" }
           }
           cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

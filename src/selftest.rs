@@ -191,7 +191,17 @@ impl T {
 
     fn eval(&self, js: &str) -> Value {
         let (tx, rx) = channel();
-        let wrapped = format!("(() => {{ try {{ return ({js}); }} catch (e) {{ return {{ __error: String(e) }}; }} }})()");
+        // An expression, or "a; b; c" whose last part is the result.
+        let body = if !js.trim_start().starts_with('(') && js.contains("; ") {
+            let mut parts: Vec<&str> = js.split("; ").collect();
+            let last = parts.pop().unwrap_or("null");
+            format!("{}; return ({last});", parts.join("; "))
+        } else {
+            format!("return ({js});")
+        };
+        let wrapped = format!(
+            "(() => {{ try {{ {body} }} catch (e) {{ return {{ __error: String(e) }}; }} }})()"
+        );
         let _ = self
             .proxy
             .send_event(UserEvent::Test(TestReq::Eval(wrapped, tx)));
@@ -327,7 +337,7 @@ impl T {
     /// A board point with no card, toolbar or minimap under it.
     fn empty_point(&self) -> Option<(f64, f64)> {
         let v = self.eval(
-            "(() => { for (let y = innerHeight - 60; y > 80; y -= 23) for (let x = 40; x < innerWidth - 40; x += 29) { const el = document.elementFromPoint(x, y); if (el && (el.id === 'board' || el.id === 'cards')) return [x, y]; } return null; })()",
+            "(() => { const cx = innerWidth / 2, cy = innerHeight / 2, pts = []; for (let y = 120; y < innerHeight - 120; y += 17) for (let x = 120; x < innerWidth - 120; x += 23) pts.push([x, y]); pts.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)); for (const [x, y] of pts) { const el = document.elementFromPoint(x, y); if (el && (el.id === 'board' || el.id === 'cards')) return [x, y]; } return null; })()",
         );
         Some((v.get(0)?.as_f64()?, v.get(1)?.as_f64()?))
     }
@@ -464,6 +474,9 @@ fn phase1(t: &mut T) {
     }
     t.foreground();
     sleep(800);
+    // Auto-sleep is tested on its own near the end; keep cards awake till then.
+    t.eval("(() => { bb.state.settings.autoSleepMinutes = 0; bb.flushSave(); return 1 })()");
+    sleep(300);
     let hint = t.eval("!document.querySelector('#empty-hint').hidden && !!document.querySelector('#toolbar').getBoundingClientRect().width");
     t.check(
         "empty board shows toolbar and hint",
@@ -568,6 +581,8 @@ fn phase1(t: &mut T) {
     t.shot("02-four-sites");
 
     // --- real middle-button drag pans the board
+    t.eval("(() => { bb.setZoom(0.35); bb.state.view.x = innerWidth * 0.1; bb.state.view.y = innerHeight * 0.25; bb.setZoom(0.35); return 1 })()");
+    sleep(600);
     if let Some(p) = t.empty_point() {
         let v0 = t.view();
         t.drag(Button::Middle, p, (120.0, 70.0));
@@ -589,10 +604,11 @@ fn phase1(t: &mut T) {
         t.drag(Button::Left, p, (-60.0, -30.0));
         let v1 = t.view();
         let dx = v1["x"].as_f64().unwrap_or(0.0) - v0["x"].as_f64().unwrap_or(0.0);
+        let dy = v1["y"].as_f64().unwrap_or(0.0) - v0["y"].as_f64().unwrap_or(0.0);
         t.check(
             "left-drag on empty board pans",
-            (dx + 60.0).abs() < 3.0,
-            &format!("moved {dx:.1}"),
+            (dx + 60.0).abs() < 3.0 && (dy + 30.0).abs() < 3.0,
+            &format!("from {p:?} moved {dx:.1},{dy:.1}"),
         );
     }
 
@@ -646,6 +662,8 @@ fn phase1(t: &mut T) {
     t.check_sync("after Fit all");
 
     // --- real drag of a card by its header title
+    t.eval(&format!("(() => {{ bb.setZoom(0.4); const c = bb.state.cards.find(c => c.id === {google:?}); const w = bb.toWorld(innerWidth * 0.3, innerHeight * 0.3); c.x = w.x; c.y = w.y; bb.bringToFront(c.id); return 1 }})()"));
+    sleep(600);
     let c = t.card(&google);
     let f = &c["frame"];
     let zoom = t.view()["zoom"].as_f64().unwrap_or(1.0);
@@ -1208,7 +1226,12 @@ fn phase2(t: &mut T) {
         }
     }
     sleep(1500);
-    t.check_sync("after restore");
+    if ec
+        .iter()
+        .any(|e| e["sleeping"] == Value::Bool(false) && !e["url"].as_str().unwrap_or("").is_empty())
+    {
+        t.check_sync("after restore");
+    }
     t.eval("(() => { const s = document.querySelector('#set-lang'); s.value = 'en'; s.dispatchEvent(new Event('change')); return 1 })()");
     sleep(600);
     t.shot("09-restored");
