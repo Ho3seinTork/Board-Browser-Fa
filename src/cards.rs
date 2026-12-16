@@ -31,6 +31,7 @@ use crate::app::UserEvent;
 /// Runs in every page: Ctrl+wheel over a page zooms the board.
 const PAGE_SCRIPT: &str = r#"(() => {
   if (window.top !== window) return;
+  window.__bbWheelHook = 1;
   addEventListener("wheel", (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
@@ -73,6 +74,8 @@ pub struct Card {
     pub hold_for_capture: bool,
     pub capture_started: Option<Instant>,
     pub last_capture: Option<Instant>,
+    /// A picture is wanted as soon as the page is on screen.
+    pub want_capture: bool,
     pub nav_ok: Option<bool>,
     pub nav_status: i32,
     pub title: String,
@@ -163,6 +166,7 @@ pub fn create(
         hold_for_capture: false,
         capture_started: None,
         last_capture: None,
+        want_capture: false,
         nav_ok: None,
         nav_status: 0,
         title: String::new(),

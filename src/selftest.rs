@@ -192,7 +192,7 @@ impl T {
     fn eval(&self, js: &str) -> Value {
         let (tx, rx) = channel();
         // An expression, or "a; b; c" whose last part is the result.
-        let body = if !js.trim_start().starts_with('(') && js.contains("; ") {
+        let body = if !js.trim_start().starts_with('(') && js.contains("; ") && !js.contains('{') {
             let mut parts: Vec<&str> = js.split("; ").collect();
             let last = parts.pop().unwrap_or("null");
             format!("{}; return ({last});", parts.join("; "))
@@ -816,6 +816,11 @@ fn phase1(t: &mut T) {
     }
 
     // --- Ctrl+wheel over a page zooms the board
+    let hook = t.card_eval(
+        &start_id,
+        "typeof window.ipc + '|' + (window.__bbWheelHook || 0)",
+    );
+    t.note(format!("page script in the page: {hook}"));
     t.click_at(body_pt.0, body_pt.1);
     let z0 = t.view()["zoom"].as_f64().unwrap_or(1.0);
     let (sx, sy) = t.screen(body_pt.0 + 40.0, body_pt.1 + 40.0);
@@ -1078,8 +1083,11 @@ fn phase1(t: &mut T) {
     // --- save the expected state for phase 2
     t.eval("document.querySelector('#btn-fit').click()");
     sleep(900);
-    let yt_sleep = t.eval(&format!("bb.setSleeping({youtube:?}, true)"));
-    let _ = yt_sleep;
+    t.eval(&format!("bb.setSleeping({google:?}, false)"));
+    t.eval(&format!("bb.setSleeping({start_id:?}, false)"));
+    t.wait_loaded(&google, LONG);
+    t.wait_loaded(&start_id, LONG);
+    t.eval(&format!("bb.setSleeping({youtube:?}, true)"));
     sleep(2500);
     t.eval("bb.flushSave()");
     sleep(800);

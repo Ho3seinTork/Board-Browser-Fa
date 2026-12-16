@@ -333,7 +333,12 @@ impl App {
             .collect();
         self.pending_captures.retain(|(t, _)| *t > now);
         for id in due {
-            self.capture(&id, AfterCapture::Nothing);
+            match self.cards.get_mut(&id) {
+                // A hidden page never paints, so its picture would never come.
+                Some(c) if !c.shown => c.want_capture = true,
+                Some(_) => self.capture(&id, AfterCapture::Nothing),
+                None => {}
+            }
         }
         // A picture that never came back must not keep a card awake...
         let stuck: Vec<String> = self
@@ -368,6 +373,21 @@ impl App {
         if now >= self.next_tick {
             self.next_tick = now + TICK;
             self.enforce_sleep_policy(None);
+            // Keep pictures of pages on screen fresh for zooming out and sleep.
+            let old: Vec<String> = self
+                .cards
+                .values()
+                .filter(|c| c.shown && c.capture_started.is_none() && c.loads > 0)
+                .filter(|c| {
+                    c.last_capture
+                        .map(|t| t.elapsed() > Duration::from_secs(60))
+                        .unwrap_or(true)
+                })
+                .map(|c| c.id.clone())
+                .collect();
+            for id in old {
+                self.capture(&id, AfterCapture::Nothing);
+            }
         }
     }
 
@@ -582,6 +602,14 @@ impl App {
         let Some(c) = self.cards.get_mut(id) else {
             return;
         };
+        if !c.shown {
+            // A hidden page never paints: keep its last picture.
+            c.want_capture = true;
+            if let AfterCapture::Sleep { tell_board } = after {
+                self.drop_card(id, tell_board);
+            }
+            return;
+        }
         if after != AfterCapture::Nothing {
             self.after_capture.insert(id.to_string(), after);
         }
@@ -687,6 +715,11 @@ impl App {
             }
             CardEvent::Audio(on) => c.playing_audio = on,
             CardEvent::PageMsg(body) => {
+                let line = format!(
+                    "page message from {id}: {}",
+                    body.chars().take(80).collect::<String>()
+                );
+                self.log.push(line);
                 // Pages are untrusted: only the Ctrl+wheel message is used.
                 if let Ok(v) = serde_json::from_str::<Value>(&body) {
                     if v.get("t").and_then(Value::as_str) == Some("wheel") {
@@ -860,6 +893,11 @@ impl App {
             if !c.shown {
                 let _ = c.webview.set_visible(true);
                 c.shown = true;
+                if c.want_capture {
+                    c.want_capture = false;
+                    self.pending_captures
+                        .push((Instant::now() + Duration::from_millis(900), l.id.clone()));
+                }
             }
             if c.memory_low {
                 let _ = c.webview.set_memory_usage_level(MemoryUsageLevel::Normal);
