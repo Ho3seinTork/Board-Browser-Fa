@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoardBrowser</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="board" tabindex="-1">
+  <div id="cards"></div>
+  <div id="empty-hint" hidden>
+    <img src="icon.png" alt="" width="56" height="56">
+    <p data-i18n="emptyHint">Double-click anywhere or press Ctrl+N to open a window</p>
+  </div>
+</div>
+
+<div id="toolbar" class="overlay" role="toolbar">
+  <img class="logo" src="icon.png" alt="" width="22" height="22">
+  <span class="brand">BoardBrowser</span>
+  <button id="btn-new" class="primary" data-i18n-title="newWindowTip"><span class="ic" data-icon="plus"></span><span data-i18n="newWindow">New window</span></button>
+  <span class="sep"></span>
+  <button id="btn-zoom-out" class="icon-btn" data-i18n-title="zoomOut"><span class="ic" data-icon="minus"></span></button>
+  <button id="btn-zoom-reset" class="zoom-label" data-i18n-title="zoomReset">100%</button>
+  <button id="btn-zoom-in" class="icon-btn" data-i18n-title="zoomIn"><span class="ic" data-icon="plus"></span></button>
+  <button id="btn-fit" data-i18n-title="fitAllTip"><span class="ic" data-icon="fit"></span><span data-i18n="fitAll">Fit all</span></button>
+  <span class="sep"></span>
+  <button id="btn-minimap" class="icon-btn" data-i18n-title="minimap"><span class="ic" data-icon="map"></span></button>
+  <button id="btn-settings" class="icon-btn" data-i18n-title="settings"><span class="ic" data-icon="settings"></span></button>
+</div>
+
+<div id="minimap" class="overlay"><canvas width="220" height="150"></canvas></div>
+
+<div id="settings" class="overlay panel" hidden>
+  <div class="panel-head">
+    <h2 data-i18n="settings">Settings</h2>
+    <button id="settings-close" class="icon-btn" data-i18n-title="close"><span class="ic" data-icon="x"></span></button>
+  </div>
+  <label class="row"><span data-i18n="language">Language</span>
+    <select id="set-lang"><option value="en">English</option><option value="fa">فارسی</option></select></label>
+  <label class="row"><span data-i18n="direction">Layout direction</span>
+    <select id="set-dir">
+      <option value="auto" data-i18n="dirAuto">Automatic</option>
+      <option value="ltr" data-i18n="dirLtr">Left to right</option>
+      <option value="rtl" data-i18n="dirRtl">Right to left</option>
+    </select></label>
+  <label class="row"><span data-i18n="font">Interface font</span>
+    <select id="set-font"></select></label>
+  <div class="row fonts-row">
+    <button id="font-load"><span class="ic" data-icon="upload"></span><span data-i18n="loadFont">Load font file…</span></button>
+    <input id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+  </div>
+  <ul id="font-list"></ul>
+  <label class="row"><span data-i18n="searchEngine">Search engine</span>
+    <select id="set-engine">
+      <option value="google">Google</option>
+      <option value="duckduckgo">DuckDuckGo</option>
+      <option value="bing">Bing</option>
+      <option value="brave">Brave Search</option>
+      <option value="startpage">Startpage</option>
+      <option value="yahoo">Yahoo</option>
+      <option value="custom" data-i18n="customEngine">Custom…</option>
+    </select></label>
+  <label class="row custom-row" hidden><span data-i18n="customTemplate">Search URL (%s = query)</span>
+    <input id="set-custom" type="text" dir="ltr" spellcheck="false" placeholder="https://example.com/search?q=%s"></label>
+  <label class="row"><span data-i18n="autoSleep">Sleep unused windows after (minutes, 0 = never)</span>
+    <input id="set-autosleep" type="number" min="0" max="1440" step="1"></label>
+  <label class="row"><span data-i18n="maxAwake">Most windows awake at once (0 = no limit)</span>
+    <input id="set-maxawake" type="number" min="0" max="100" step="1"></label>
+  <label class="row"><span data-i18n="snapshotZoom">Show pictures instead of live pages below zoom (%)</span>
+    <input id="set-snapzoom" type="number" min="0" max="100" step="5"></label>
+  <p class="about">BoardBrowser <span id="app-version"></span></p>
+</div>
+
+<div id="toast" class="overlay" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>

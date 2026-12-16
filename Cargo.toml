@@ -1,0 +1,54 @@
+[workspace]
+members = [".", "crates/bb-core"]
+resolver = "2"
+
+[package]
+name = "board-browser"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.82"
+description = "BoardBrowser: an infinite-canvas spatial web browser for Windows (WebView2)"
+license = "MIT"
+build = "build.rs"
+
+[[bin]]
+name = "BoardBrowser"
+path = "src/main.rs"
+
+[dependencies]
+bb-core = { path = "crates/bb-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+base64 = "0.23"
+png = "0.18"
+
+[target.'cfg(windows)'.dependencies]
+wry = { version = "0.58", default-features = false, features = ["os-webview", "devtools"] }
+tao = "0.38"
+webview2-com = "0.39"
+webview2-com-sys = "0.39"
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Threading",
+  "Win32_System_ProcessStatus",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_HiDpi",
+] }
+
+[patch.crates-io]
+# Patched so a build without Visual Studio (GNU toolchain) still gives a
+# single-file exe. See vendor/webview2-com-sys/src/loader.rs.
+webview2-com-sys = { path = "vendor/webview2-com-sys" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

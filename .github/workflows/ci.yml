@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-and-ui:
+    name: Core tests + board UI tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core logic tests
+        run: cargo test -p bb-core
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium for the UI tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Board UI tests
+        run: |
+          mkdir -p ui-shots
+          node tests/ui.test.cjs ui-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: ui-shots
+
+  windows:
+    name: Windows build + full self-test (MSVC)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust version
+        run: rustc --version; cargo --version
+      - name: Core logic tests
+        run: cargo test -p bb-core --locked
+      - name: Build BoardBrowser.exe
+        run: cargo build --release --locked
+      - name: Check the exe is a single file
+        shell: pwsh
+        run: |
+          $exe = "target\release\BoardBrowser.exe"
+          "{0:N0} bytes" -f (Get-Item $exe).Length
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          $text = [Text.Encoding]::ASCII.GetString($bytes)
+          if ($text -match "WebView2Loader\.dll") { "the exe imports WebView2Loader.dll"; exit 1 }
+      - name: Use a 1920x1080 screen
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Add-Type -AssemblyName System.Windows.Forms
+          [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+      - name: Self-test (real input, real sites, restart and restore)
+        shell: pwsh
+        run: ./scripts/selftest.ps1 -Exe target\release\BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\selftest-out" -Phases "1,2"
+      - name: Publish exe and results to the ci-results branch
+        if: always()
+        shell: pwsh
+        run: ./scripts/publish_results.ps1 -Branch ci-results -Exe target\release\BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\selftest-out" -Token "${{ secrets.GITHUB_TOKEN }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BoardBrowser-windows
+          path: |
+            target/release/BoardBrowser.exe
+            selftest-out
+
+  windows-gnu:
+    name: Windows build without Visual Studio (GNU + MinGW-w64) + smoke test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the GNU Rust toolchain
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+      - name: Install MinGW-w64 (WinLibs) the way the README says
+        continue-on-error: true
+        shell: pwsh
+        run: winget install -e --id BrechtSanders.WinLibs.POSIX.MSVCRT --accept-source-agreements --accept-package-agreements --disable-interactivity
+      - name: build.bat with only Windows and Rust on PATH
+        shell: pwsh
+        run: |
+          # No Visual Studio tools on PATH; build.bat must find MinGW-w64 by itself.
+          $env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
+          foreach ($tool in "gcc", "as", "dlltool", "cl", "link") {
+            $found = Get-Command $tool -ErrorAction SilentlyContinue
+            if ($found) { "${tool} found at $($found.Source)" } else { "${tool}: not on PATH" }
+          }
+          cmd /c build.bat
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Smoke test (exe needs no MinGW DLLs)
+        shell: pwsh
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\PowerShell\7"
+          ./scripts/selftest.ps1 -Exe BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\smoke-out" -Phases "3"
+      - name: Publish results to the ci-results-gnu branch
+        if: always()
+        shell: pwsh
+        run: ./scripts/publish_results.ps1 -Branch ci-results-gnu -Exe BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\smoke-out" -Token "${{ secrets.GITHUB_TOKEN }}"
