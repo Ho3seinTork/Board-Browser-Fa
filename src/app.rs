@@ -14,8 +14,10 @@ use serde_json::{json, Value};
 use tao::dpi::{LogicalSize, PhysicalSize};
 use tao::event::{Event, StartCause, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+use tao::platform::windows::WindowExtWindows;
 use tao::window::{Icon, Window, WindowBuilder};
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Environment;
+use windows::Win32::Foundation::HWND;
 use wry::{
     MemoryUsageLevel, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows,
     WebViewExtWindows,
@@ -714,26 +716,17 @@ impl App {
                 }
             }
             CardEvent::Audio(on) => c.playing_audio = on,
-            CardEvent::PageMsg(body) => {
-                let line = format!(
-                    "page message from {id}: {}",
-                    body.chars().take(80).collect::<String>()
-                );
-                self.log.push(line);
-                // Pages are untrusted: only the Ctrl+wheel message is used.
-                if let Ok(v) = serde_json::from_str::<Value>(&body) {
-                    if v.get("t").and_then(Value::as_str) == Some("wheel") {
-                        let num = |k: &str| {
-                            v.get(k)
-                                .and_then(Value::as_f64)
-                                .filter(|x| x.is_finite())
-                                .unwrap_or(0.0)
-                        };
-                        let (cx, cy, dy) = (num("cx"), num("cy"), num("dy").clamp(-1000.0, 1000.0));
-                        self.to_board(
-                            json!({ "t": "pageWheel", "id": id, "cx": cx, "cy": cy, "dy": dy }),
-                        );
-                    }
+            CardEvent::Zoomed(z) => {
+                // Our own zoom changes match c.zoom. Anything else is the user
+                // zooming the page (Ctrl+wheel, Ctrl+plus/minus, Ctrl+0): zoom
+                // the board around the mouse instead.
+                if z.is_finite() && z > 0.0 && (z - c.zoom).abs() > 0.005 {
+                    let ratio = z / c.zoom;
+                    c.zoom = z;
+                    let (x, y) = native::cursor_in_client(HWND(self.window.hwnd() as _));
+                    let scale = self.window.scale_factor();
+                    self.note(format!("page zoom in {id}: x{ratio:.3}"));
+                    self.to_board(json!({ "t": "pageZoom", "id": id, "ratio": ratio, "x": x as f64 / scale, "y": y as f64 / scale }));
                 }
             }
         }

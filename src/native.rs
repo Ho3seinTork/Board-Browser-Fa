@@ -214,6 +214,18 @@ pub fn client_to_screen(hwnd: HWND, x: i32, y: i32) -> (i32, i32) {
     (p.x, p.y)
 }
 
+/// The mouse position in a window's client area (device pixels).
+pub fn cursor_in_client(hwnd: HWND) -> (i32, i32) {
+    use windows::Win32::Graphics::Gdi::ScreenToClient;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    let mut p = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut p);
+        let _ = ScreenToClient(hwnd, &mut p);
+    }
+    (p.x, p.y)
+}
+
 pub fn foreground(hwnd: HWND) {
     unsafe {
         let _ = SetForegroundWindow(hwnd);

@@ -897,12 +897,11 @@
         handleShortcut(m.key, true, false);
         break;
       }
-      case "pageWheel": {
-        const c = cardById(m.id);
-        if (!c) break;
-        const f = frameOf(c);
-        const pz = Math.min(5, Math.max(0.25, state.view.zoom));
-        zoomBy(Math.exp(-Math.max(-300, Math.min(300, m.dy)) * 0.0015), f.x + 1 + m.cx * pz, f.y + 1 + HEAD_H + m.cy * pz);
+      case "pageZoom": {
+        const r = Number(m.ratio);
+        if (!(r > 0) || !Number.isFinite(r)) break;
+        const inside = m.x >= 0 && m.y >= 0 && m.x <= innerWidth && m.y <= innerHeight;
+        zoomBy(r, inside ? m.x : innerWidth / 2, inside ? m.y : innerHeight / 2);
         break;
       }
       case "fullscreen": {

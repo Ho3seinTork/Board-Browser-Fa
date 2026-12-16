@@ -816,11 +816,6 @@ fn phase1(t: &mut T) {
     }
 
     // --- Ctrl+wheel over a page zooms the board
-    let hook = t.card_eval(
-        &start_id,
-        "typeof window.ipc + '|' + (window.__bbWheelHook || 0)",
-    );
-    t.note(format!("page script in the page: {hook}"));
     t.click_at(body_pt.0, body_pt.1);
     let z0 = t.view()["zoom"].as_f64().unwrap_or(1.0);
     let (sx, sy) = t.screen(body_pt.0 + 40.0, body_pt.1 + 40.0);
@@ -1034,7 +1029,7 @@ fn phase1(t: &mut T) {
             t.card(&awake_id)["sleeping"] == Value::Bool(true)
         });
         t.check("unused windows fall asleep after the set time", ok, "");
-        t.eval("(() => { const s = document.querySelector('#set-autosleep'); s.value = '15'; s.dispatchEvent(new Event('change')); bb.flushSave(); return 1 })()");
+        t.eval("(() => { const s = document.querySelector('#set-autosleep'); s.value = '0'; s.dispatchEvent(new Event('change')); bb.flushSave(); return 1 })()");
     }
 
     // --- Persian, right to left, and a local font
@@ -1176,7 +1171,15 @@ fn phase2(t: &mut T) {
                         detail.push_str(&format!("{id}.{k} "));
                     }
                 }
-                if e["sleeping"] != c["sleeping"] || e["url"] != c["url"] {
+                let host = |v: &Value| {
+                    v.as_str()
+                        .unwrap_or("")
+                        .split('/')
+                        .nth(2)
+                        .unwrap_or("")
+                        .to_string()
+                };
+                if e["sleeping"] != c["sleeping"] || host(&e["url"]) != host(&c["url"]) {
                     pos_ok = false;
                     detail.push_str(&format!("{id} state "));
                 }

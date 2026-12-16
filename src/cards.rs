@@ -17,6 +17,7 @@ use webview2_com::{
     FaviconChangedEventHandler, FocusChangedEventHandler, HistoryChangedEventHandler,
     IsDocumentPlayingAudioChangedEventHandler, NavigationCompletedEventHandler,
     NavigationStartingEventHandler, ProcessFailedEventHandler, SourceChangedEventHandler,
+    ZoomFactorChangedEventHandler,
 };
 use windows::core::{Interface, PWSTR};
 use windows::Win32::Foundation::HWND;
@@ -28,25 +29,16 @@ use wry::{
 
 use crate::app::UserEvent;
 
-/// Runs in every page: Ctrl+wheel over a page zooms the board.
-const PAGE_SCRIPT: &str = r#"(() => {
-  if (window.top !== window) return;
-  window.__bbWheelHook = 1;
-  addEventListener("wheel", (e) => {
-    if (!e.ctrlKey) return;
-    e.preventDefault();
-    const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-    try { window.ipc.postMessage(JSON.stringify({ t: "wheel", cx: e.clientX, cy: e.clientY, dy: e.deltaY * u })); } catch (_) {}
-  }, { passive: false, capture: true });
-})();"#;
-
 /// What a page tells the app.
 #[derive(Debug, Clone)]
 pub enum CardEvent {
     Url(String),
     Title(String),
     Loading(bool),
-    NavDone { ok: bool, status: i32 },
+    NavDone {
+        ok: bool,
+        status: i32,
+    },
     History,
     Focus(bool),
     Accel(String),
@@ -55,7 +47,8 @@ pub enum CardEvent {
     Crashed,
     NewWindow(String),
     Audio(bool),
-    PageMsg(String),
+    /// The user zoomed the page (Ctrl+wheel, Ctrl+plus/minus, Ctrl+0).
+    Zoomed(f64),
 }
 
 pub struct Card {
@@ -111,7 +104,6 @@ pub fn create(
         let _ = p.send_event(UserEvent::Card(idc.clone(), ev));
     };
 
-    let s1 = send.clone();
     let s2 = send.clone();
     let s3 = send.clone();
     let s4 = send.clone();
@@ -124,14 +116,13 @@ pub fn create(
             size: wry::dpi::LogicalSize::new(10, 10).into(),
         })
         .with_background_color((255, 255, 255, 255))
-        .with_hotkeys_zoom(false)
+        // Page zoom keys stay on: a page zoom becomes a board zoom (see app.rs).
+        .with_hotkeys_zoom(true)
         .with_devtools(true)
         .with_clipboard(true)
-        .with_initialization_script(PAGE_SCRIPT)
         .with_environment(env.clone())
         .with_browser_accelerator_keys(true)
         .with_default_context_menus(true)
-        .with_ipc_handler(move |req| s1(CardEvent::PageMsg(req.body().clone())))
         .with_document_title_changed_handler(move |title| s2(CardEvent::Title(title)))
         .with_on_page_load_handler(move |ev, _url| {
             s3(CardEvent::Loading(matches!(ev, PageLoadEvent::Started)))
@@ -283,6 +274,19 @@ fn hook_events(webview: &WebView, send: impl Fn(CardEvent) + Clone + 'static) {
                 &mut token,
             );
         }
+        let s = send.clone();
+        let _ = controller.add_ZoomFactorChanged(
+            &ZoomFactorChangedEventHandler::create(Box::new(move |sender, _| {
+                if let Some(c) = sender {
+                    let mut z = 1.0f64;
+                    if c.ZoomFactor(&mut z).is_ok() {
+                        s(CardEvent::Zoomed(z));
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        );
         let s = send.clone();
         let _ = controller.add_GotFocus(
             &FocusChangedEventHandler::create(Box::new(move |_, _| {

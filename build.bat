@@ -15,6 +15,12 @@ if errorlevel 1 (
 for /f "tokens=2" %%h in ('rustc -vV ^| findstr /b "host:"') do set HOST=%%h
 echo Rust host: %HOST%
 
+rem The GNU toolchain brings its own linker tools (gcc driver, ld, dlltool).
+echo %HOST% | findstr /c:"windows-gnu" >nul
+if not errorlevel 1 (
+  for /f "delims=" %%s in ('rustc --print sysroot') do set "PATH=%%s\lib\rustlib\%HOST%\bin\self-contained;%PATH%"
+)
+
 echo Running the core tests...
 cargo test -p bb-core --quiet
 if errorlevel 1 (

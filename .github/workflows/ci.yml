@@ -96,6 +96,12 @@ jobs:
             $found = Get-Command $tool -ErrorAction SilentlyContinue
             if ($found) { "${tool} found at $($found.Source)" } else { "${tool}: not on PATH (good)" }
           }
+          # Rust's GNU toolchain ships its own linker tools (gcc driver, ld, dlltool)
+          # in a "self-contained" folder; build.bat puts it on PATH the same way.
+          $sysroot = (rustc +stable-x86_64-pc-windows-gnu --print sysroot).Trim()
+          $tools = Join-Path $sysroot "lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained"
+          Get-ChildItem $tools -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table | Out-String | Write-Output
+          $env:PATH = "$tools;$env:PATH"
           cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           "{0:N0} bytes" -f (Get-Item target\x86_64-pc-windows-gnu\release\BoardBrowser.exe).Length

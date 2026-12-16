@@ -248,8 +248,10 @@ function check(name, ok, detail = "") {
   await frame();
   check("leaving full screen restores the board", await ev(() => !document.querySelector("#toolbar").hidden));
   const zb = await ev(() => bb.state.view.zoom);
-  await ev(() => bb.native({ t: "pageWheel", id: "a", cx: 100, cy: 100, dy: -120 }));
-  check("Ctrl+wheel inside a page zooms the board", (await ev(() => bb.state.view.zoom)) > zb);
+  await ev(() => bb.native({ t: "pageZoom", id: "a", ratio: 1.25, x: 400, y: 300 }));
+  check("zooming a page zooms the board instead", Math.abs((await ev(() => bb.state.view.zoom)) - zb * 1.25) < 1e-9);
+  await ev(() => bb.native({ t: "pageZoom", id: "a", ratio: "x" }));
+  check("a bad zoom message is ignored", Math.abs((await ev(() => bb.state.view.zoom)) - zb * 1.25) < 1e-9);
   await ev(() => bb.native({ t: "snap", id: "b", src: "icon.png" }));
   await frame();
   check("picture of a sleeping card shown", await ev(() => !document.querySelector('[data-id="b"] .snap').hidden));
