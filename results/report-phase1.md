@@ -1,0 +1,64 @@
+## Self-test phase 1 — 61 passed, 0 failed (58 s)
+
+- ✅ board UI loads
+- ✅ defaults: Google, no minimap, pages always live — ["google",false,false,false,false,true]
+- ✅ empty board shows toolbar and hint
+- ✅ double-click on empty board opens a window
+- ✅ new window shows the start page (no web view, no memory)
+- ✅ Ctrl+N opens a window
+- ✅ close button closes a window
+- ✅ typing example.com loads https://example.com — {"actual":{"h":680,"w":1000,"x":21,"y":109},"clip":[{"h":664,"w":1000,"x":0,"y":0},{"h":16,"w":984,"x":0,"y":664}],"focused":true,"hides":0,"loads":1,"memoryLow":false,"navOk":true,"navStatus":0,"placed":{"h":680,"w":1000,"x":21,"y":109},"raster":1.0,"shown":true,"title":"Example Domain","url":"https://example.com/","zoom":1.0}
+- ✅ address got https:// added — https://example.com/
+- ✅ Google loads in a card (no iframe limits) — title: Google; status 0
+- ✅ Google title reaches the card — Google
+- ✅ YouTube loads in a card (no iframe limits) — title: YouTube; status 0
+- ✅ YouTube title reaches the card — YouTube
+- ✅ GitHub loads in a card (no iframe limits) — title: GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub; status 0
+- ✅ GitHub title reaches the card — GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub
+- ✅ page windows sit on card bodies (after opening sites) — 4 shown; 
+- ✅ page zoom follows board zoom (50%) — [0.5, 0.5, 0.5]
+- ✅ middle-drag pans the board — moved 120.0,70.0
+- ✅ page windows sit on card bodies (after middle-drag pan) — 4 shown; 
+- ✅ left-drag on empty board pans — from (1017.0, 511.0) moved -60.0,-30.0
+- ✅ mouse wheel zooms in, centred on the cursor — zoom 0.350 -> 0.407, drift 0.000
+- ✅ page windows sit on card bodies (after wheel zoom) — 4 shown; 
+- ✅ toolbar +, − and 100% work — 0.350 0.420 0.350 1.000
+- ✅ Fit all shows every window
+- ✅ page windows sit on card bodies (after Fit all) — 4 shown; 
+- ✅ dragging the header moves the card — x 110 -> 335 at zoom 0.400
+- ✅ page windows sit on card bodies (after card drag) — 4 shown; 
+- ✅ the grip resizes the card — 900x600 -> 1050x725
+- ✅ page windows sit on card bodies (after resize) — 4 shown; 
+- ✅ the card behind is clipped where the front card covers it — 2 clip rects
+- ✅ clicking a card brings it to the front — [4,4]
+- ✅ after that, the other card is the clipped one
+- ✅ a page under the toolbar is clipped so the toolbar stays usable
+- ✅ clicking inside a page focuses it and brings it forward — ["cmxq88s670"]
+- ✅ Ctrl+N works while a web page has focus
+- ✅ Ctrl+wheel over a page zooms the board
+- ✅ a link with target=_blank opens a new card
+- ✅ the new card loads its page — "https://example.org/"
+- ✅ Back button goes back
+- ✅ Forward button goes forward
+- ✅ Reload button reloads
+- ✅ words in the address bar search Google — https://www.google.com/search?q=rust+programming+language
+- ✅ the search engine can be changed (DuckDuckGo) — https://duckduckgo.com/?q=hello+world
+- ✅ Sleep closes the card's web view
+- ✅ sleeping frees memory — 1427 MB -> 958 MB
+- ✅ a sleeping card shows a picture of its page
+- ✅ the picture is saved to disk
+- ✅ clicking a sleeping card wakes and reloads it
+- ✅ zooming in and out (down to 12%) keeps every page live — 4 live, hides 0 -> 0
+- ✅ page windows sit on card bodies (at 20% with live pages) — 4 shown; 
+- ✅ at 20% a page keeps its full-size layout — page width 900, card width 900, raster 0.8
+- ✅ below the picture zoom, live pages are hidden
+- ✅ …and every card shows a picture
+- ✅ page windows sit on card bodies (back from low zoom) — 4 shown; 
+- ✅ with a limit of 2 awake windows, the others go to sleep — sleeping: 2
+- ✅ unused windows fall asleep after the set time
+- ✅ Persian switches the UI to right-to-left — ["rtl","پنجرهٔ تازه"]
+- ✅ a font file can be loaded and is saved
+- ✅ the loaded font is used by the UI
+- ✅ bad messages are ignored
+- ✅ workspace.json holds the windows and the view
+- note: WebView2 memory before sleep 1427 MB in 10 processes, after 958 MB in 10

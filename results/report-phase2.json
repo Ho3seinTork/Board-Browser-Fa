@@ -1,0 +1,75 @@
+{
+  "checks": [
+    {
+      "detail": "",
+      "name": "board UI loads",
+      "ok": true
+    },
+    {
+      "detail": "{\"x\":596.429018991998,\"y\":243.53356314943636,\"zoom\":0.4409165230316023} vs {\"x\":596.429018991998,\"y\":243.53356314943636,\"zoom\":0.4409165230316023}",
+      "name": "board pan and zoom are restored",
+      "ok": true
+    },
+    {
+      "detail": "4 vs 4",
+      "name": "the same windows are restored",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "positions, sizes, addresses and sleep states are restored",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "settings are restored (Persian, DuckDuckGo, font)",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "right-to-left is restored",
+      "ok": true
+    },
+    {
+      "detail": "\"https://duckduckgo.com/?q=hello+world&ia=web\"",
+      "name": "awake card cmxq88s670 loads again",
+      "ok": true
+    },
+    {
+      "detail": "\"https://www.google.com/?zx=1797431452665\"",
+      "name": "awake card cmxq88tqf2 loads again",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "sleeping card cmxq88ts83 shows its saved picture",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "sleeping card cmxq88ts83 has no web view",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "sleeping card cmxq88tvl4 shows its saved picture",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "sleeping card cmxq88tvl4 has no web view",
+      "ok": true
+    },
+    {
+      "detail": "2 shown; ",
+      "name": "page windows sit on card bodies (after restore)",
+      "ok": true
+    }
+  ],
+  "failed": 0,
+  "nativeLog": [],
+  "notes": [],
+  "passed": 13,
+  "phase": 2,
+  "seconds": 4.992945
+}

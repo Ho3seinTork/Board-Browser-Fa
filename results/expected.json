@@ -1,0 +1,70 @@
+{
+  "cards": [
+    {
+      "h": 600,
+      "id": "cmxq88s670",
+      "sleeping": false,
+      "url": "https://duckduckgo.com/?q=hello+world&ia=web",
+      "w": 900,
+      "x": 140,
+      "y": 260,
+      "z": 4
+    },
+    {
+      "h": 725,
+      "id": "cmxq88tqf2",
+      "sleeping": false,
+      "url": "https://www.google.com/?zx=1797431447373",
+      "w": 1050,
+      "x": 459.16015625,
+      "y": -303.0884527872581,
+      "z": 3
+    },
+    {
+      "h": 600,
+      "id": "cmxq88ts83",
+      "sleeping": true,
+      "url": "https://www.youtube.com/",
+      "w": 900,
+      "x": 140,
+      "y": 1000,
+      "z": 2
+    },
+    {
+      "h": 600,
+      "id": "cmxq88tvl4",
+      "sleeping": true,
+      "url": "https://github.com/",
+      "w": 900,
+      "x": 535,
+      "y": 649,
+      "z": 1
+    }
+  ],
+  "settings": {
+    "autoSleep": false,
+    "autoSleepMinutes": 8,
+    "customSearch": "",
+    "dir": "auto",
+    "font": "Tahoma Test",
+    "fonts": [
+      {
+        "family": "Tahoma Test",
+        "file": "Tahoma_Test.ttf"
+      }
+    ],
+    "lang": "fa",
+    "limitAwake": false,
+    "lowZoomPictures": false,
+    "maxAwake": 2,
+    "searchEngine": "duckduckgo",
+    "settingsVersion": 2,
+    "showMinimap": false,
+    "snapshotZoom": 0.35
+  },
+  "view": {
+    "x": 596.429018991998,
+    "y": 243.53356314943636,
+    "zoom": 0.4409165230316023
+  }
+}

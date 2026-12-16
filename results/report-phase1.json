@@ -1,0 +1,324 @@
+{
+  "checks": [
+    {
+      "detail": "",
+      "name": "board UI loads",
+      "ok": true
+    },
+    {
+      "detail": "[\"google\",false,false,false,false,true]",
+      "name": "defaults: Google, no minimap, pages always live",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "empty board shows toolbar and hint",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "double-click on empty board opens a window",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "new window shows the start page (no web view, no memory)",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Ctrl+N opens a window",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "close button closes a window",
+      "ok": true
+    },
+    {
+      "detail": "{\"actual\":{\"h\":680,\"w\":1000,\"x\":21,\"y\":109},\"clip\":[{\"h\":664,\"w\":1000,\"x\":0,\"y\":0},{\"h\":16,\"w\":984,\"x\":0,\"y\":664}],\"focused\":true,\"hides\":0,\"loads\":1,\"memoryLow\":false,\"navOk\":true,\"navStatus\":0,\"placed\":{\"h\":680,\"w\":1000,\"x\":21,\"y\":109},\"raster\":1.0,\"shown\":true,\"title\":\"Example Domain\",\"url\":\"https://example.com/\",\"zoom\":1.0}",
+      "name": "typing example.com loads https://example.com",
+      "ok": true
+    },
+    {
+      "detail": "https://example.com/",
+      "name": "address got https:// added",
+      "ok": true
+    },
+    {
+      "detail": "title: Google; status 0",
+      "name": "Google loads in a card (no iframe limits)",
+      "ok": true
+    },
+    {
+      "detail": "Google",
+      "name": "Google title reaches the card",
+      "ok": true
+    },
+    {
+      "detail": "title: YouTube; status 0",
+      "name": "YouTube loads in a card (no iframe limits)",
+      "ok": true
+    },
+    {
+      "detail": "YouTube",
+      "name": "YouTube title reaches the card",
+      "ok": true
+    },
+    {
+      "detail": "title: GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub; status 0",
+      "name": "GitHub loads in a card (no iframe limits)",
+      "ok": true
+    },
+    {
+      "detail": "GitHub · Change is constant. GitHub keeps you ahead. · GitHub · GitHub",
+      "name": "GitHub title reaches the card",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after opening sites)",
+      "ok": true
+    },
+    {
+      "detail": "[0.5, 0.5, 0.5]",
+      "name": "page zoom follows board zoom (50%)",
+      "ok": true
+    },
+    {
+      "detail": "moved 120.0,70.0",
+      "name": "middle-drag pans the board",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after middle-drag pan)",
+      "ok": true
+    },
+    {
+      "detail": "from (1017.0, 511.0) moved -60.0,-30.0",
+      "name": "left-drag on empty board pans",
+      "ok": true
+    },
+    {
+      "detail": "zoom 0.350 -> 0.407, drift 0.000",
+      "name": "mouse wheel zooms in, centred on the cursor",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after wheel zoom)",
+      "ok": true
+    },
+    {
+      "detail": "0.350 0.420 0.350 1.000",
+      "name": "toolbar +, − and 100% work",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Fit all shows every window",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after Fit all)",
+      "ok": true
+    },
+    {
+      "detail": "x 110 -> 335 at zoom 0.400",
+      "name": "dragging the header moves the card",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after card drag)",
+      "ok": true
+    },
+    {
+      "detail": "900x600 -> 1050x725",
+      "name": "the grip resizes the card",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (after resize)",
+      "ok": true
+    },
+    {
+      "detail": "2 clip rects",
+      "name": "the card behind is clipped where the front card covers it",
+      "ok": true
+    },
+    {
+      "detail": "[4,4]",
+      "name": "clicking a card brings it to the front",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "after that, the other card is the clipped one",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "a page under the toolbar is clipped so the toolbar stays usable",
+      "ok": true
+    },
+    {
+      "detail": "[\"cmxq88s670\"]",
+      "name": "clicking inside a page focuses it and brings it forward",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Ctrl+N works while a web page has focus",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Ctrl+wheel over a page zooms the board",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "a link with target=_blank opens a new card",
+      "ok": true
+    },
+    {
+      "detail": "\"https://example.org/\"",
+      "name": "the new card loads its page",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Back button goes back",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Forward button goes forward",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Reload button reloads",
+      "ok": true
+    },
+    {
+      "detail": "https://www.google.com/search?q=rust+programming+language",
+      "name": "words in the address bar search Google",
+      "ok": true
+    },
+    {
+      "detail": "https://duckduckgo.com/?q=hello+world",
+      "name": "the search engine can be changed (DuckDuckGo)",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "Sleep closes the card's web view",
+      "ok": true
+    },
+    {
+      "detail": "1427 MB -> 958 MB",
+      "name": "sleeping frees memory",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "a sleeping card shows a picture of its page",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "the picture is saved to disk",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "clicking a sleeping card wakes and reloads it",
+      "ok": true
+    },
+    {
+      "detail": "4 live, hides 0 -> 0",
+      "name": "zooming in and out (down to 12%) keeps every page live",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (at 20% with live pages)",
+      "ok": true
+    },
+    {
+      "detail": "page width 900, card width 900, raster 0.8",
+      "name": "at 20% a page keeps its full-size layout",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "below the picture zoom, live pages are hidden",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "…and every card shows a picture",
+      "ok": true
+    },
+    {
+      "detail": "4 shown; ",
+      "name": "page windows sit on card bodies (back from low zoom)",
+      "ok": true
+    },
+    {
+      "detail": "sleeping: 2",
+      "name": "with a limit of 2 awake windows, the others go to sleep",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "unused windows fall asleep after the set time",
+      "ok": true
+    },
+    {
+      "detail": "[\"rtl\",\"پنجرهٔ تازه\"]",
+      "name": "Persian switches the UI to right-to-left",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "a font file can be loaded and is saved",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "the loaded font is used by the UI",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "bad messages are ignored",
+      "ok": true
+    },
+    {
+      "detail": "",
+      "name": "workspace.json holds the windows and the view",
+      "ok": true
+    }
+  ],
+  "failed": 0,
+  "nativeLog": [
+    "page zoom in cmxq88s670: x0.759",
+    "slept cmxq88ts83",
+    "slept cmxq88tqf2",
+    "slept cmxq88tvl4",
+    "slept cmxq88s670",
+    "slept cmxq88ts83"
+  ],
+  "notes": [
+    "WebView2 memory before sleep 1427 MB in 10 processes, after 958 MB in 10"
+  ],
+  "passed": 61,
+  "phase": 1,
+  "seconds": 58.4182624
+}
