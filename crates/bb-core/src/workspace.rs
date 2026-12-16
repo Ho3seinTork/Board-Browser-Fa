@@ -76,14 +76,26 @@ pub struct Settings {
     pub font: String,
     /// Fonts the user loaded from files.
     pub fonts: Vec<FontEntry>,
-    /// Put cards nobody used for this long to sleep; 0 turns it off.
+    /// Put cards nobody used for `auto_sleep_minutes` to sleep. Off unless the
+    /// user ticks it: pages stay live.
+    pub auto_sleep: bool,
     pub auto_sleep_minutes: u32,
-    /// Most cards awake at once; 0 means no limit.
+    /// Keep at most `max_awake` cards awake. Off unless ticked.
+    pub limit_awake: bool,
     pub max_awake: u32,
-    /// Below this board zoom, cards show a picture instead of the live page.
+    /// Below `snapshot_zoom`, cards show a still picture instead of the live
+    /// page. Off unless ticked.
+    pub low_zoom_pictures: bool,
     pub snapshot_zoom: f64,
     pub show_minimap: bool,
+    /// Missing (0) in files written by v0.1, whose defaults slept and froze
+    /// pages and showed the minimap.
+    #[serde(default)]
+    pub settings_version: u32,
 }
+
+/// Settings written by this version.
+pub const SETTINGS_VERSION: u32 = 2;
 
 impl Default for Settings {
     fn default() -> Self {
@@ -94,10 +106,14 @@ impl Default for Settings {
             custom_search: String::new(),
             font: String::new(),
             fonts: Vec::new(),
+            auto_sleep: false,
             auto_sleep_minutes: 15,
+            limit_awake: false,
             max_awake: 6,
+            low_zoom_pictures: false,
             snapshot_zoom: 0.35,
-            show_minimap: true,
+            show_minimap: false,
+            settings_version: SETTINGS_VERSION,
         }
     }
 }
@@ -204,9 +220,43 @@ impl Workspace {
         for f in &mut s.fonts {
             f.family = clean_text(&f.family, 100);
         }
+        if s.settings_version < SETTINGS_VERSION {
+            // v0.1 put pages to sleep and froze them by default, and showed
+            // the minimap. Now pages stay live unless the user ticks a box.
+            s.auto_sleep = false;
+            s.limit_awake = false;
+            s.low_zoom_pictures = false;
+            s.show_minimap = false;
+            s.settings_version = SETTINGS_VERSION;
+        }
+        if s.auto_sleep_minutes == 0 {
+            s.auto_sleep_minutes = 15;
+        }
         s.auto_sleep_minutes = s.auto_sleep_minutes.min(24 * 60);
+        if s.max_awake == 0 {
+            s.max_awake = 6;
+        }
         s.max_awake = s.max_awake.min(100);
-        s.snapshot_zoom = finite_or(s.snapshot_zoom, 0.35).clamp(0.0, 1.0);
+        let z = finite_or(s.snapshot_zoom, 0.35);
+        s.snapshot_zoom = if z <= 0.0 { 0.35 } else { z.clamp(0.05, 1.0) };
+    }
+
+    /// Minutes before an unused card sleeps, or 0 when that is off.
+    pub fn auto_sleep_minutes(&self) -> u32 {
+        if self.settings.auto_sleep {
+            self.settings.auto_sleep_minutes
+        } else {
+            0
+        }
+    }
+
+    /// Most cards awake at once, or 0 for no limit.
+    pub fn max_awake(&self) -> u32 {
+        if self.settings.limit_awake {
+            self.settings.max_awake
+        } else {
+            0
+        }
     }
 
     /// Read a workspace. A missing file gives the default; a broken one is
@@ -321,6 +371,51 @@ mod tests {
         let back = Workspace::load(&path);
         assert_eq!(back, w);
         assert!(!dir.join("workspace.json.tmp").exists());
+    }
+
+    #[test]
+    fn defaults_keep_pages_live() {
+        let w = Workspace::default();
+        assert_eq!(w.settings.search_engine, "google");
+        assert!(!w.settings.show_minimap);
+        assert!(!w.settings.low_zoom_pictures);
+        assert_eq!(w.auto_sleep_minutes(), 0);
+        assert_eq!(w.max_awake(), 0);
+    }
+
+    #[test]
+    fn v01_settings_are_migrated() {
+        // A v0.1 file: auto-sleep 15, cap 6, pictures below 35%, minimap on.
+        let text = r#"{"version":1,"view":{"x":0,"y":0,"zoom":1},"cards":[],
+            "settings":{"lang":"fa","searchEngine":"bing","autoSleepMinutes":15,
+            "maxAwake":6,"snapshotZoom":0.35,"showMinimap":true}}"#;
+        let mut w: Workspace = serde_json::from_str(text).unwrap();
+        assert_eq!(w.settings.settings_version, 0);
+        w.sanitize();
+        let s = &w.settings;
+        assert!(!s.show_minimap && !s.low_zoom_pictures && !s.auto_sleep && !s.limit_awake);
+        assert_eq!(s.settings_version, SETTINGS_VERSION);
+        assert_eq!((s.lang.as_str(), s.search_engine.as_str()), ("fa", "bing"));
+        assert_eq!(w.auto_sleep_minutes(), 0);
+        assert_eq!(w.max_awake(), 0);
+    }
+
+    #[test]
+    fn ticked_options_survive_save_and_load() {
+        let dir = tmp_dir("ticked");
+        let path = dir.join("workspace.json");
+        let mut w = Workspace::default();
+        w.settings.auto_sleep = true;
+        w.settings.auto_sleep_minutes = 8;
+        w.settings.limit_awake = true;
+        w.settings.max_awake = 2;
+        w.settings.low_zoom_pictures = true;
+        w.settings.show_minimap = true;
+        w.save(&path).unwrap();
+        let back = Workspace::load(&path);
+        assert_eq!(back, w);
+        assert_eq!(back.auto_sleep_minutes(), 8);
+        assert_eq!(back.max_awake(), 2);
     }
 
     #[test]

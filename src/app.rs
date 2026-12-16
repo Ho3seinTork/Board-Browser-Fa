@@ -375,11 +375,13 @@ impl App {
         if now >= self.next_tick {
             self.next_tick = now + TICK;
             self.enforce_sleep_policy(None);
-            // Keep pictures of pages on screen fresh for zooming out and sleep.
+            // With "pictures when zoomed out" ticked, keep pictures of the pages
+            // fresh. Otherwise pages are never swapped for pictures by zoom.
+            let refresh = self.ws.settings.low_zoom_pictures;
             let old: Vec<String> = self
                 .cards
                 .values()
-                .filter(|c| c.shown && c.capture_started.is_none() && c.loads > 0)
+                .filter(|c| refresh && c.shown && c.capture_started.is_none() && c.loads > 0)
                 .filter(|c| {
                     c.last_capture
                         .map(|t| t.elapsed() > Duration::from_secs(60))
@@ -738,7 +740,10 @@ impl App {
     }
 
     fn enforce_sleep_policy(&mut self, just_opened: Option<&str>) {
-        let s = &self.ws.settings;
+        let (minutes, max_awake) = (self.ws.auto_sleep_minutes(), self.ws.max_awake());
+        if minutes == 0 && max_awake == 0 {
+            return;
+        }
         // BB_SLEEP_UNIT_SECS=1 makes "minutes" seconds (self-test only).
         let unit = std::env::var("BB_SLEEP_UNIT_SECS")
             .ok()
@@ -757,7 +762,7 @@ impl App {
                 playing_audio: c.playing_audio,
             })
             .collect();
-        for id in cards_to_sleep(&awake, s.auto_sleep_minutes, s.max_awake) {
+        for id in cards_to_sleep(&awake, minutes, max_awake) {
             self.sleep_card(&id, true);
         }
     }
@@ -844,8 +849,11 @@ impl App {
                 .find(|(id, _)| *id == l.id)
                 .map(|(_, v)| v.clone())
                 .unwrap_or_default();
+            // A card that is asleep, frozen as a picture or has no page is
+            // hidden. A live card that is off screen or covered stays live
+            // with an empty clip, so it never blinks when it comes back.
             let keep_live = l.live || (c.hold_for_capture && c.shown);
-            if !keep_live || visible.is_empty() {
+            if !keep_live {
                 hide(c);
                 continue;
             }
@@ -860,7 +868,9 @@ impl App {
             }
             // Clip relative to the page window.
             let full = visible.len() == 1 && to_physical(visible[0], scale) == body;
-            let clip: Option<Vec<RectI>> = if full {
+            let clip: Option<Vec<RectI>> = if visible.is_empty() {
+                Some(Vec::new())
+            } else if full {
                 None
             } else {
                 Some(
@@ -883,7 +893,19 @@ impl App {
                 native::set_clip(c.hwnd, clip.as_deref());
                 c.clip = Some(clip);
             }
-            let z = l.page_zoom.clamp(0.25, 5.0);
+            // WebView2 zoom stops at 25%. Below that, draw the page smaller
+            // (rasterization scale) so it keeps its layout instead of reflowing.
+            let want = if l.page_zoom.is_finite() && l.page_zoom > 0.0 {
+                l.page_zoom
+            } else {
+                1.0
+            };
+            let z = want.clamp(0.25, 5.0);
+            let raster = scale * (want / z).min(1.0);
+            if (raster - c.raster).abs() > 0.0005 {
+                native::set_rasterization_scale(&c.webview.controller(), raster);
+                c.raster = raster;
+            }
             if (z - c.zoom).abs() > 0.004 {
                 let _ = c.webview.zoom(z);
                 c.zoom = z;
@@ -918,6 +940,7 @@ fn hide(c: &mut Card) {
     if c.shown {
         let _ = c.webview.set_visible(false);
         c.shown = false;
+        c.hides += 1;
     }
     if !c.memory_low {
         let _ = c.webview.set_memory_usage_level(MemoryUsageLevel::Low);

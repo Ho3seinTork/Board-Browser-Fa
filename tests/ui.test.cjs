@@ -47,7 +47,7 @@ function check(name, ok, detail = "") {
 
   check("sends ready", (await sent("ready")).length === 1);
   check("empty hint visible", await ev(() => !document.querySelector("#empty-hint").hidden));
-  check("toolbar reported as overlay", (await lastLayout()).overlays.length >= 2);
+  check("toolbar reported as overlay", (await lastLayout()).overlays.length === 1);
   if (shots) await page.screenshot({ path: path.join(shots, "ui-01-empty.png") });
 
   // init from native with a saved workspace
@@ -179,29 +179,55 @@ function check(name, ok, detail = "") {
   check("native auto-sleep marks card sleeping", await ev(() => bb.state.cards.find((c) => c.id === "a").sleeping));
   await ev(() => bb.setSleeping("a", false));
 
-  // snapshot mode
+  // defaults: pages stay live, no minimap, Google
+  check("Google is the default search engine", await ev(() => bb.state.settings.searchEngine === "google"));
+  check("minimap is hidden by default", await ev(() => document.querySelector("#minimap").hidden && !bb.state.settings.showMinimap));
+  check("minimap is not an overlay when hidden", (await lastLayout()).overlays.length === 1);
   await ev(() => bb.setZoom(0.2));
   await frame();
   l = await lastLayout();
-  check("below picture zoom nothing is live", l.snapshotMode && l.cards.every((c) => !c.live));
+  check("by default, pages stay live when zoomed far out", !l.snapshotMode && l.cards.filter((c) => c.id === "a").every((c) => c.live));
   await ev(() => bb.setZoom(1));
 
-  // minimap navigation
+  // snapshot mode only when ticked
+  await page.click("#btn-settings");
+  await frame();
+  check("memory-saving numbers are disabled until ticked", await ev(() => ["#set-snapzoom", "#set-autosleep", "#set-maxawake"].every((s) => document.querySelector(s).disabled)));
+  await page.click("#set-lowzoom");
+  check("ticking enables its number", await ev(() => bb.state.settings.lowZoomPictures && !document.querySelector("#set-snapzoom").disabled));
+  await ev(() => bb.setZoom(0.2));
+  await frame();
+  l = await lastLayout();
+  check("ticked: below picture zoom nothing is live", l.snapshotMode && l.cards.every((c) => !c.live));
+  await ev(() => bb.setZoom(1));
+  await page.click("#set-lowzoom");
+  await ev(() => bb.setZoom(0.2));
+  await frame();
+  l = await lastLayout();
+  check("unticked: pages are live again at low zoom", !l.snapshotMode);
+  await ev(() => bb.setZoom(1));
+
+  // minimap from settings
+  await page.click("#set-minimap");
+  await page.click("#btn-settings");
+  await frame();
+  check("minimap can be shown from settings", await ev(() => !document.querySelector("#minimap").hidden && bb.state.settings.showMinimap));
   const mm = await page.locator("#minimap canvas").boundingBox();
   const v0 = await ev(() => ({ ...bb.state.view }));
   await page.mouse.click(mm.x + 20, mm.y + 20);
   const v1 = await ev(() => ({ ...bb.state.view }));
   check("clicking the minimap moves the view", v0.x !== v1.x || v0.y !== v1.y);
-  await page.click("#btn-minimap");
+  await page.click("#btn-settings");
+  await page.click("#set-minimap");
+  await page.click("#btn-settings");
   await frame();
-  check("minimap can be hidden", await ev(() => document.querySelector("#minimap").hidden && !bb.state.settings.showMinimap));
-  await page.click("#btn-minimap");
+  check("minimap can be hidden again", await ev(() => document.querySelector("#minimap").hidden && !bb.state.settings.showMinimap));
 
   // settings: Persian / RTL, engine, validation
   await page.click("#btn-settings");
   await frame();
   l = await lastLayout();
-  check("open settings panel is an overlay above pages", l.overlays.length >= 3);
+  check("open settings panel is an overlay above pages", l.overlays.length === 2);
   await page.selectOption("#set-lang", "fa");
   await frame();
   check("Persian sets RTL", await ev(() => document.documentElement.dir === "rtl" && document.querySelector("#btn-new").textContent.includes("پنجره")));
@@ -217,9 +243,12 @@ function check(name, ok, detail = "") {
   await page.fill("#set-custom", "https://search.example/?q=%s");
   await page.dispatchEvent("#set-custom", "change");
   check("good template saved", await ev(() => bb.state.settings.customSearch === "https://search.example/?q=%s"));
+  await page.click("#set-maxawake-on");
   await page.fill("#set-maxawake", "250");
   await page.dispatchEvent("#set-maxawake", "change");
-  check("number settings are clamped", await ev(() => bb.state.settings.maxAwake === 100));
+  check("number settings are clamped", await ev(() => bb.state.settings.limitAwake && bb.state.settings.maxAwake === 100));
+  await page.click("#set-maxawake-on");
+  check("unticking turns the limit off", await ev(() => !bb.state.settings.limitAwake && document.querySelector("#set-maxawake").disabled));
   await ev(() => bb.native({ t: "fontSaved", file: "Vazir.ttf", family: "Vazir" }));
   check("saved font becomes the UI font", await ev(() => bb.state.settings.font === "Vazir" && getComputedStyle(document.documentElement).getPropertyValue("--ui-font").includes("Vazir")));
   check("font listed with remove button", await ev(() => document.querySelectorAll("#font-list li").length === 1));

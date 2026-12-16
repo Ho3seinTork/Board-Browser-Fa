@@ -86,6 +86,8 @@ pub fn handle(app: &mut App, req: TestReq) {
                         "actual": actual,
                         "clip": native::clip_rects(c.hwnd),
                         "zoom": c.zoom,
+                        "raster": c.raster,
+                        "hides": c.hides,
                         "url": c.url,
                         "title": c.title,
                         "navOk": c.nav_ok,
@@ -474,9 +476,13 @@ fn phase1(t: &mut T) {
     }
     t.foreground();
     sleep(800);
-    // Auto-sleep is tested on its own near the end; keep cards awake till then.
-    t.eval("(() => { bb.state.settings.autoSleepMinutes = 0; bb.flushSave(); return 1 })()");
-    sleep(300);
+    // A fresh start: pages stay live unless a box is ticked, no minimap, Google.
+    let d = t.eval("(() => { const s = bb.state.settings; return [s.searchEngine, s.showMinimap, s.lowZoomPictures, s.autoSleep, s.limitAwake, document.querySelector('#minimap').hidden] })()");
+    t.check(
+        "defaults: Google, no minimap, pages always live",
+        d == json!(["google", false, false, false, false, true]),
+        &format!("{d}"),
+    );
     let hint = t.eval("!document.querySelector('#empty-hint').hidden && !!document.querySelector('#toolbar').getBoundingClientRect().width");
     t.check(
         "empty board shows toolbar and hint",
@@ -981,7 +987,72 @@ fn phase1(t: &mut T) {
         "",
     );
 
-    // --- low zoom shows pictures instead of live pages
+    // --- by default, zooming never hides a page or swaps it for a picture
+    let hides = |t: &T| -> u64 {
+        t.state()["cards"]
+            .as_object()
+            .map(|m| m.values().map(|c| c["hides"].as_u64().unwrap_or(0)).sum())
+            .unwrap_or(0)
+    };
+    let h0 = hides(t);
+    for z in [0.6, 0.35, 0.2, 0.12, 0.2, 0.5, 1.0, 0.2] {
+        t.eval(&format!("bb.setZoom({z}); 1"));
+        sleep(350);
+    }
+    if let Some(p) = t.empty_point() {
+        let (sx, sy) = t.screen(p.0, p.1);
+        native::mouse_move(sx, sy);
+        sleep(100);
+        for d in [-120, -120, -120, -120, 120, 120, 120, 120] {
+            native::wheel(d);
+            sleep(120);
+        }
+    }
+    t.eval("bb.setZoom(0.2); 1");
+    sleep(1200);
+    let st = t.state();
+    let live: Vec<String> = t
+        .eval("bb.state.cards.filter(c => c.url && !c.sleeping).map(c => c.id)")
+        .as_array()
+        .cloned()
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|v| v.as_str().map(String::from))
+        .collect();
+    let all_shown = !live.is_empty()
+        && live
+            .iter()
+            .all(|id| st["cards"][id]["shown"] == Value::Bool(true));
+    t.check(
+        "zooming in and out (down to 12%) keeps every page live",
+        all_shown && hides(t) == h0,
+        &format!("{} live, hides {} -> {}", live.len(), h0, hides(t)),
+    );
+    t.check_sync("at 20% with live pages");
+    // Below WebView2's 25% zoom the page is drawn smaller, not reflowed.
+    let gid = live.first().cloned().unwrap_or_default();
+    let inner = t
+        .card_eval(&gid, "window.innerWidth")
+        .as_f64()
+        .unwrap_or(0.0);
+    let want = t
+        .eval(&format!("(() => {{ const l = bb.layout().cards.find(c => c.id === {gid:?}); return l.body.w / bb.state.view.zoom }})()"))
+        .as_f64()
+        .unwrap_or(1.0);
+    t.check(
+        "at 20% a page keeps its full-size layout",
+        (inner - want).abs() / want < 0.03,
+        &format!(
+            "page width {inner:.0}, card width {want:.0}, raster {}",
+            t.state()["cards"][&gid]["raster"]
+        ),
+    );
+    t.shot("07a-zoomed-out-live");
+
+    // --- low zoom shows pictures instead of live pages, once ticked
+    t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-lowzoom').click(); bb.toggleSettings(false); bb.flushSave(); return bb.state.settings.lowZoomPictures })()");
+    t.eval("bb.setZoom(1); 1");
+    sleep(1500);
     t.eval("bb.setZoom(0.2); 1");
     let ok = t.wait(Duration::from_secs(6), |t| {
         let s = t.state();
@@ -999,9 +1070,10 @@ fn phase1(t: &mut T) {
     t.eval("document.querySelector('#btn-fit').click()");
     sleep(1200);
     t.check_sync("back from low zoom");
+    t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-lowzoom').click(); bb.toggleSettings(false); bb.flushSave(); return 1 })()");
 
     // --- most-awake cap
-    t.eval("(() => { bb.toggleSettings(true); const s = document.querySelector('#set-maxawake'); s.value = '2'; s.dispatchEvent(new Event('change')); bb.toggleSettings(false); bb.flushSave(); return 1 })()");
+    t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-maxawake-on').click(); const s = document.querySelector('#set-maxawake'); s.value = '2'; s.dispatchEvent(new Event('change')); bb.toggleSettings(false); bb.flushSave(); return 1 })()");
     let ok = t.wait(Duration::from_secs(40), |t| {
         t.state()["cards"]
             .as_object()
@@ -1014,7 +1086,7 @@ fn phase1(t: &mut T) {
         ok && slept.as_u64().unwrap_or(0) >= 2,
         &format!("sleeping: {slept}"),
     );
-    t.eval("(() => { const s = document.querySelector('#set-maxawake'); s.value = '6'; s.dispatchEvent(new Event('change')); bb.flushSave(); return 1 })()");
+    t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-maxawake-on').click(); bb.toggleSettings(false); bb.flushSave(); return 1 })()");
 
     // --- auto-sleep after idle time (BB_SLEEP_UNIT_SECS makes minutes seconds)
     if std::env::var("BB_SLEEP_UNIT_SECS").is_ok() {
@@ -1023,13 +1095,13 @@ fn phase1(t: &mut T) {
             .as_str()
             .unwrap_or("")
             .to_string();
-        t.eval("(() => { const s = document.querySelector('#set-autosleep'); s.value = '8'; s.dispatchEvent(new Event('change')); bb.flushSave(); document.querySelector('#board').focus(); return 1 })()");
+        t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-autosleep-on').click(); const s = document.querySelector('#set-autosleep'); s.value = '8'; s.dispatchEvent(new Event('change')); bb.toggleSettings(false); bb.flushSave(); document.querySelector('#board').focus(); return 1 })()");
         t.click_at(30.0, 300.0);
         let ok = t.wait(Duration::from_secs(45), |t| {
             t.card(&awake_id)["sleeping"] == Value::Bool(true)
         });
         t.check("unused windows fall asleep after the set time", ok, "");
-        t.eval("(() => { const s = document.querySelector('#set-autosleep'); s.value = '0'; s.dispatchEvent(new Event('change')); bb.flushSave(); return 1 })()");
+        t.eval("(() => { bb.toggleSettings(true); document.querySelector('#set-autosleep-on').click(); bb.toggleSettings(false); bb.flushSave(); return 1 })()");
     }
 
     // --- Persian, right to left, and a local font
