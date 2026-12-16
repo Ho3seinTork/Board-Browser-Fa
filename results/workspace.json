@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "view": {
+    "x": 0.0,
+    "y": 0.0,
+    "zoom": 1.0
+  },
+  "cards": [
+    {
+      "id": "cmxq8aa2p0",
+      "url": "https://example.com/",
+      "title": "Example Domain",
+      "x": 0.0,
+      "y": 0.0,
+      "w": 800.0,
+      "h": 500.0,
+      "z": 1,
+      "sleeping": false
+    }
+  ],
+  "settings": {
+    "lang": "en",
+    "dir": "auto",
+    "searchEngine": "google",
+    "customSearch": "",
+    "font": "",
+    "fonts": [],
+    "autoSleep": false,
+    "autoSleepMinutes": 15,
+    "limitAwake": false,
+    "maxAwake": 6,
+    "lowZoomPictures": false,
+    "snapshotZoom": 0.35,
+    "showMinimap": false,
+    "settingsVersion": 2
+  }
+}
