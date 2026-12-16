@@ -25,7 +25,6 @@
   <button id="btn-zoom-in" class="icon-btn" data-i18n-title="zoomIn"><span class="ic" data-icon="plus"></span></button>
   <button id="btn-fit" data-i18n-title="fitAllTip"><span class="ic" data-icon="fit"></span><span data-i18n="fitAll">Fit all</span></button>
   <span class="sep"></span>
-  <button id="btn-minimap" class="icon-btn" data-i18n-title="minimap"><span class="ic" data-icon="map"></span></button>
   <button id="btn-settings" class="icon-btn" data-i18n-title="settings"><span class="ic" data-icon="settings"></span></button>
 </div>
 
@@ -63,12 +62,18 @@
     </select></label>
   <label class="row custom-row" hidden><span data-i18n="customTemplate">Search URL (%s = query)</span>
     <input id="set-custom" type="text" dir="ltr" spellcheck="false" placeholder="https://example.com/search?q=%s"></label>
-  <label class="row"><span data-i18n="autoSleep">Sleep unused windows after (minutes, 0 = never)</span>
-    <input id="set-autosleep" type="number" min="0" max="1440" step="1"></label>
-  <label class="row"><span data-i18n="maxAwake">Most windows awake at once (0 = no limit)</span>
-    <input id="set-maxawake" type="number" min="0" max="100" step="1"></label>
-  <label class="row"><span data-i18n="snapshotZoom">Show pictures instead of live pages below zoom (%)</span>
-    <input id="set-snapzoom" type="number" min="0" max="100" step="5"></label>
+  <label class="check"><input id="set-minimap" type="checkbox"><span data-i18n="showMinimap">Show the minimap</span></label>
+  <h3 data-i18n="saving">Saving memory</h3>
+  <p class="hint" data-i18n="savingHint">With these off, every page stays live.</p>
+  <div class="check-row">
+    <label class="check"><input id="set-lowzoom" type="checkbox"><span data-i18n="lowZoomPictures">Freeze pages as pictures below zoom (%)</span></label>
+    <input id="set-snapzoom" type="number" min="5" max="100" step="5"></div>
+  <div class="check-row">
+    <label class="check"><input id="set-autosleep-on" type="checkbox"><span data-i18n="autoSleep">Sleep unused windows after (minutes)</span></label>
+    <input id="set-autosleep" type="number" min="1" max="1440" step="1"></div>
+  <div class="check-row">
+    <label class="check"><input id="set-maxawake-on" type="checkbox"><span data-i18n="maxAwake">Most windows awake at once</span></label>
+    <input id="set-maxawake" type="number" min="1" max="100" step="1"></div>
   <p class="about">BoardBrowser <span id="app-version"></span></p>
 </div>
 

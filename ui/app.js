@@ -62,9 +62,11 @@
       language: "Language", direction: "Layout direction", dirAuto: "Automatic", dirLtr: "Left to right", dirRtl: "Right to left",
       font: "Interface font", systemFont: "System default", loadFont: "Load font file…", removeFont: "Remove",
       searchEngine: "Search engine", customEngine: "Custom…", customTemplate: "Search URL (%s = query)",
-      autoSleep: "Sleep unused windows after (minutes, 0 = never)",
-      maxAwake: "Most windows awake at once (0 = no limit)",
-      snapshotZoom: "Show pictures instead of live pages below zoom (%)",
+      showMinimap: "Show the minimap", saving: "Saving memory",
+      savingHint: "With these off, every page stays live.",
+      lowZoomPictures: "Freeze pages as pictures below zoom (%)",
+      autoSleep: "Sleep unused windows after (minutes)",
+      maxAwake: "Most windows awake at once",
       fontSaved: "Font saved: ", fontError: "Could not load the font: ", fontTooBig: "Font files must be under 20 MB",
       badTemplate: "A search URL must start with http(s):// and contain %s",
       crashed: "This page stopped working.", reloadPage: "Reload page",
@@ -82,9 +84,11 @@
       language: "زبان", direction: "جهت چیدمان", dirAuto: "خودکار", dirLtr: "چپ به راست", dirRtl: "راست به چپ",
       font: "قلم رابط", systemFont: "پیش‌فرض سیستم", loadFont: "بارگذاری فایل قلم…", removeFont: "حذف",
       searchEngine: "موتور جست‌وجو", customEngine: "دلخواه…", customTemplate: "نشانی جست‌وجو (‎%s‎ = عبارت)",
-      autoSleep: "خواباندن پنجره‌های بی‌استفاده پس از (دقیقه، ۰ = هرگز)",
-      maxAwake: "بیشترین پنجرهٔ بیدار هم‌زمان (۰ = بی‌حد)",
-      snapshotZoom: "نمایش تصویر به‌جای صفحهٔ زنده در زوم کمتر از (درصد)",
+      showMinimap: "نمایش نقشهٔ کوچک", saving: "صرفه‌جویی در حافظه",
+      savingHint: "وقتی این‌ها خاموش باشند، همهٔ صفحه‌ها همیشه زنده می‌مانند.",
+      lowZoomPictures: "تبدیل صفحه‌ها به عکس ثابت در زوم کمتر از (درصد)",
+      autoSleep: "خواباندن پنجره‌های بی‌استفاده پس از (دقیقه)",
+      maxAwake: "بیشترین پنجرهٔ بیدار هم‌زمان",
       fontSaved: "قلم ذخیره شد: ", fontError: "قلم بارگذاری نشد: ", fontTooBig: "حجم فایل قلم باید کمتر از ۲۰ مگابایت باشد",
       badTemplate: "نشانی جست‌وجو باید با http(s)://‎ شروع شود و ‎%s‎ داشته باشد",
       crashed: "این صفحه از کار افتاد.", reloadPage: "بارگذاری دوبارهٔ صفحه",
@@ -100,7 +104,9 @@
   // ---------------------------------------------------------------- state
   const defaults = () => ({
     lang: "en", dir: "auto", searchEngine: "google", customSearch: "", font: "", fonts: [],
-    autoSleepMinutes: 15, maxAwake: 6, snapshotZoom: 0.35, showMinimap: true,
+    // Pages stay live unless the user ticks one of these.
+    autoSleep: false, autoSleepMinutes: 15, limitAwake: false, maxAwake: 6,
+    lowZoomPictures: false, snapshotZoom: 0.35, showMinimap: false, settingsVersion: 2,
   });
   const state = { view: { x: 0, y: 0, zoom: 1 }, cards: [], settings: defaults() };
   // Per-card runtime info that is not saved.
@@ -126,7 +132,7 @@
   const cardById = (id) => state.cards.find((c) => c.id === id);
   const info = (id) => { if (!rt.has(id)) rt.set(id, {}); return rt.get(id); };
   const maxZ = () => state.cards.reduce((m, c) => Math.max(m, c.z || 0), 0);
-  const isSnapshotMode = () => state.view.zoom < (state.settings.snapshotZoom || 0);
+  const isSnapshotMode = () => !!state.settings.lowZoomPictures && state.view.zoom < (state.settings.snapshotZoom || 0);
 
   // ---------------------------------------------------------------- geometry
   const toScreen = (x, y) => ({ x: x * state.view.zoom + state.view.x, y: y * state.view.zoom + state.view.y });
@@ -178,7 +184,6 @@
     $("#empty-hint").hidden = state.cards.length > 0;
     toolbar.hidden = !!fullscreenId;
     minimap.hidden = !state.settings.showMinimap || !!fullscreenId;
-    $("#btn-minimap").classList.toggle("on", !!state.settings.showMinimap);
   }
 
   function createCardDom(c) {
@@ -672,7 +677,6 @@
   $("#btn-zoom-out").onclick = () => zoomBy(1 / 1.2);
   $("#btn-zoom-reset").onclick = () => setZoom(1);
   $("#btn-fit").onclick = fitAll;
-  $("#btn-minimap").onclick = () => { state.settings.showMinimap = !state.settings.showMinimap; invalidate(); scheduleSave(); };
   $("#btn-settings").onclick = () => toggleSettings();
   $("#settings-close").onclick = () => toggleSettings(false);
 
@@ -739,9 +743,16 @@
     $("#set-engine").value = s.searchEngine;
     $("#set-custom").value = s.customSearch || "";
     $(".custom-row").hidden = s.searchEngine !== "custom";
+    $("#set-minimap").checked = !!s.showMinimap;
+    $("#set-lowzoom").checked = !!s.lowZoomPictures;
+    $("#set-snapzoom").value = Math.round((s.snapshotZoom || 0.35) * 100);
+    $("#set-snapzoom").disabled = !s.lowZoomPictures;
+    $("#set-autosleep-on").checked = !!s.autoSleep;
     $("#set-autosleep").value = s.autoSleepMinutes;
+    $("#set-autosleep").disabled = !s.autoSleep;
+    $("#set-maxawake-on").checked = !!s.limitAwake;
     $("#set-maxawake").value = s.maxAwake;
-    $("#set-snapzoom").value = Math.round((s.snapshotZoom || 0) * 100);
+    $("#set-maxawake").disabled = !s.limitAwake;
     const fontSel = $("#set-font");
     const opts = [["", t("systemFont")], ["Segoe UI", "Segoe UI"], ["Tahoma", "Tahoma"], ["Arial", "Arial"]];
     for (const f of s.fonts) opts.push([f.family, f.family]);
@@ -786,9 +797,16 @@
     state.settings.customSearch = v;
   });
   const clampInt = (v, lo, hi, d) => { const n = parseInt(v, 10); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
-  onSetting("#set-autosleep", (v) => (state.settings.autoSleepMinutes = clampInt(v, 0, 1440, 15)));
-  onSetting("#set-maxawake", (v) => (state.settings.maxAwake = clampInt(v, 0, 100, 6)));
-  onSetting("#set-snapzoom", (v) => (state.settings.snapshotZoom = clampInt(v, 0, 100, 35) / 100));
+  onSetting("#set-autosleep", (v) => (state.settings.autoSleepMinutes = clampInt(v, 1, 1440, 15)));
+  onSetting("#set-maxawake", (v) => (state.settings.maxAwake = clampInt(v, 1, 100, 6)));
+  onSetting("#set-snapzoom", (v) => (state.settings.snapshotZoom = clampInt(v, 5, 100, 35) / 100));
+  function onCheck(sel, key) {
+    $(sel).addEventListener("change", (e) => { state.settings[key] = !!e.target.checked; applySettings(); invalidate(); scheduleSave(); fillSettings(); });
+  }
+  onCheck("#set-minimap", "showMinimap");
+  onCheck("#set-lowzoom", "lowZoomPictures");
+  onCheck("#set-autosleep-on", "autoSleep");
+  onCheck("#set-maxawake-on", "limitAwake");
 
   $("#font-load").onclick = () => $("#font-file").click();
   $("#font-file").addEventListener("change", async (e) => {

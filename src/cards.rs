@@ -60,6 +60,10 @@ pub struct Card {
     pub placed: Option<RectI>,
     pub clip: Option<Option<Vec<RectI>>>,
     pub zoom: f64,
+    /// Rasterization scale last set (0 until the first layout).
+    pub raster: f64,
+    /// How often the live page was hidden (self-test: zooming must not hide).
+    pub hides: u32,
     /// Zoom factors the app set lately; their change events are not the user's.
     pub zoom_sent: Vec<(f64, Instant)>,
     pub focused: bool,
@@ -154,6 +158,8 @@ pub fn create(
         clip: None,
         zoom: 1.0,
         zoom_sent: Vec::new(),
+        raster: 0.0,
+        hides: 0,
         focused: false,
         playing_audio: false,
         memory_low: false,

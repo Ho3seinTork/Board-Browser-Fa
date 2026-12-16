@@ -7,9 +7,10 @@ use std::rc::Rc;
 use bb_core::geometry::RectI;
 use webview2_com::CapturePreviewCompletedHandler;
 use webview2_com::Microsoft::Web::WebView2::Win32::{
-    ICoreWebView2, ICoreWebView2Controller, COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
+    ICoreWebView2, ICoreWebView2Controller, ICoreWebView2Controller3,
+    COREWEBVIEW2_CAPTURE_PREVIEW_IMAGE_FORMAT_PNG,
 };
-use windows::core::{HSTRING, PCWSTR};
+use windows::core::{Interface, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::{
     BitBlt, ClientToScreen, CombineRgn, CreateCompatibleBitmap, CreateCompatibleDC, CreateRectRgn,
@@ -68,6 +69,17 @@ pub fn place(hwnd: HWND, controller: &ICoreWebView2Controller, r: RectI) {
             r.h,
             SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOOWNERZORDER,
         );
+    }
+}
+
+/// Device pixels per page pixel before zoom. The app sets it itself (instead
+/// of following the monitor) so pages can be drawn below WebView2's 25% zoom.
+pub fn set_rasterization_scale(controller: &ICoreWebView2Controller, scale: f64) {
+    if let Ok(c3) = controller.cast::<ICoreWebView2Controller3>() {
+        unsafe {
+            let _ = c3.SetShouldDetectMonitorScaleChanges(false);
+            let _ = c3.SetRasterizationScale(scale);
+        }
     }
 }
 

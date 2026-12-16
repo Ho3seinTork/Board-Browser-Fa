@@ -13,7 +13,7 @@ a board you can pan and zoom, like a design canvas. It is one small `.exe`
 | Open a window | Double-click empty board, **New window**, or `Ctrl+N` |
 | Pan | Drag empty board, middle-drag, right-drag, or hold `Space` and drag |
 | Zoom | Mouse wheel (zooms where the cursor is), `Ctrl+wheel` over a page, `+` / `−` / `100%` in the toolbar, `Ctrl+=`, `Ctrl+-`, `Ctrl+0` |
-| See every window | **Fit all** or `Shift+1`; the minimap in the corner (click or drag in it) |
+| See every window | **Fit all** or `Shift+1`; the minimap (turn it on in Settings; click or drag in it) |
 | Move / resize a card | Drag its header (the title area); drag the grip at the bottom-right |
 | Go to an address or search | Type in the card's address bar; `Ctrl+L` focuses it. `github.com` becomes `https://github.com`, words become a search |
 | Free a card's memory | The moon button puts it to sleep: its page is closed and a picture stays. Click the card to wake it |
@@ -25,10 +25,12 @@ Links that open a new tab open as a new card next to their card. Sign-in pop-ups
 * Language: English or Persian (فارسی); layout direction automatic, left-to-right or right-to-left.
 * Interface font: system font or a font file you load (`.ttf`, `.otf`, `.woff`, `.woff2`). Loaded
   fonts are copied to the data folder and kept.
-* Search engine: Google, DuckDuckGo, Bing, Brave, Startpage, Yahoo, or your own URL with `%s`.
-* Auto-sleep: cards nobody used for N minutes fall asleep (default 15; cards playing sound are left awake).
-* Most windows awake at once (default 6): opening more puts the least recently used to sleep.
-* Below a zoom level (default 35%) cards show pictures instead of live pages, which keeps zooming smooth.
+* Search engine: Google (default), DuckDuckGo, Bing, Brave, Startpage, Yahoo, or your own URL with `%s`.
+* Show the minimap (off by default).
+* Saving memory. All three are off by default, so every page stays live while you pan and zoom:
+  * Freeze pages as pictures below a zoom level (35% when ticked).
+  * Sleep cards nobody used for N minutes (15 when ticked; cards playing sound stay awake).
+  * Most windows awake at once (6 when ticked): opening more puts the least recently used to sleep.
 
 ### Where things are saved
 
