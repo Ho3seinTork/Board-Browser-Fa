@@ -80,35 +80,36 @@ jobs:
             selftest-out
 
   windows-gnu:
-    name: Windows build without Visual Studio (GNU) + smoke test
+    name: Windows build without Visual Studio (GNU + MinGW-w64) + smoke test
     runs-on: windows-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - name: Install the GNU Rust toolchain
-        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
-      - name: Build with only Windows and Rust on PATH
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+          rustup default stable-x86_64-pc-windows-gnu
+      - name: Install MinGW-w64 (WinLibs) the way the README says
+        continue-on-error: true
+        shell: pwsh
+        run: winget install -e --id BrechtSanders.WinLibs.POSIX.MSVCRT --accept-source-agreements --accept-package-agreements --disable-interactivity
+      - name: build.bat with only Windows and Rust on PATH
         shell: pwsh
         run: |
-          # No Visual Studio, MinGW, MSYS2 or Strawberry Perl: only Windows and cargo.
+          # No Visual Studio tools on PATH; build.bat must find MinGW-w64 by itself.
           $env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
-          foreach ($tool in "gcc", "cl", "link", "windres") {
+          foreach ($tool in "gcc", "as", "dlltool", "cl", "link") {
             $found = Get-Command $tool -ErrorAction SilentlyContinue
-            if ($found) { "${tool} found at $($found.Source)" } else { "${tool}: not on PATH (good)" }
+            if ($found) { "${tool} found at $($found.Source)" } else { "${tool}: not on PATH" }
           }
-          # Rust's GNU toolchain ships its own linker tools (gcc driver, ld, dlltool)
-          # in a "self-contained" folder; build.bat puts it on PATH the same way.
-          $sysroot = (rustc +stable-x86_64-pc-windows-gnu --print sysroot).Trim()
-          $tools = Join-Path $sysroot "lib\rustlib\x86_64-pc-windows-gnu\bin\self-contained"
-          Get-ChildItem $tools -ErrorAction SilentlyContinue | Select-Object Name, Length | Format-Table | Out-String | Write-Output
-          $env:PATH = "$tools;$env:PATH"
-          cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu
+          cmd /c build.bat
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          "{0:N0} bytes" -f (Get-Item target\x86_64-pc-windows-gnu\release\BoardBrowser.exe).Length
-      - name: Smoke test
+      - name: Smoke test (exe needs no MinGW DLLs)
         shell: pwsh
-        run: ./scripts/selftest.ps1 -Exe target\x86_64-pc-windows-gnu\release\BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\smoke-out" -Phases "3"
+        run: |
+          $env:PATH = "C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0;C:\Program Files\PowerShell\7"
+          ./scripts/selftest.ps1 -Exe BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\smoke-out" -Phases "3"
       - name: Publish results to the ci-results-gnu branch
         if: always()
         shell: pwsh
-        run: ./scripts/publish_results.ps1 -Branch ci-results-gnu -Exe target\x86_64-pc-windows-gnu\release\BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\smoke-out" -Token "${{ secrets.GITHUB_TOKEN }}"
+        run: ./scripts/publish_results.ps1 -Branch ci-results-gnu -Exe BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\smoke-out" -Token "${{ secrets.GITHUB_TOKEN }}"

@@ -1,6 +1,8 @@
 @echo off
 rem Builds BoardBrowser.exe (one file, no console window) in this folder.
-rem Works with the MSVC Rust toolchain and with the GNU one (no Visual Studio):
+rem Works with Rust's MSVC toolchain (needs Visual Studio Build Tools) and with
+rem its GNU toolchain (needs MinGW-w64 instead of Visual Studio):
+rem   winget install -e --id BrechtSanders.WinLibs.POSIX.MSVCRT
 rem   rustup toolchain install stable-x86_64-pc-windows-gnu
 rem   rustup default stable-x86_64-pc-windows-gnu
 setlocal
@@ -12,14 +14,8 @@ if errorlevel 1 (
   exit /b 1
 )
 
-for /f "tokens=2" %%h in ('rustc -vV ^| findstr /b "host:"') do set HOST=%%h
-echo Rust host: %HOST%
-
-rem The GNU toolchain brings its own linker tools (gcc driver, ld, dlltool).
-echo %HOST% | findstr /c:"windows-gnu" >nul
-if not errorlevel 1 (
-  for /f "delims=" %%s in ('rustc --print sysroot') do set "PATH=%%s\lib\rustlib\%HOST%\bin\self-contained;%PATH%"
-)
+call scripts\toolchain.bat
+if errorlevel 1 exit /b 1
 
 echo Running the core tests...
 cargo test -p bb-core --quiet
@@ -32,7 +28,7 @@ echo Building the release exe...
 cargo build --release
 if errorlevel 1 (
   echo [error] Build failed. With the MSVC toolchain, Visual Studio Build Tools must be installed;
-  echo         without Visual Studio, use the GNU toolchain ^(see the top of this file^).
+  echo         without Visual Studio, use the GNU toolchain and MinGW-w64 ^(see the top of this file^).
   exit /b 1
 )
 

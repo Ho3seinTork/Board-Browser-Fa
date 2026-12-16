@@ -8,10 +8,10 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-for /f "tokens=2" %%h in ('rustc -vV ^| findstr /b "host:"') do set HOST=%%h
-echo %HOST% | findstr /c:"windows-gnu" >nul
-if not errorlevel 1 (
-  for /f "delims=" %%s in ('rustc --print sysroot') do set "PATH=%%s\lib\rustlib\%HOST%\bin\self-contained;%PATH%"
+call scripts\toolchain.bat
+if errorlevel 1 (
+  pause
+  exit /b 1
 )
 cargo run
 if errorlevel 1 (

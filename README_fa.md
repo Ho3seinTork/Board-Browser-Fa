@@ -42,14 +42,18 @@ Rust را از <https://rustup.rs> نصب کنید، بعد:
 * `run.bat`: اجرای مستقیم از کد.
 * `build.bat`: اجرای تست‌ها و ساختن `BoardBrowser.exe` در همین پوشه.
 
-ابزار پیش‌فرض Rust در ویندوز (MSVC) به Visual Studio Build Tools نیاز دارد. برای ساختن **بدون Visual Studio
-و بدون هیچ کامپایلر C** از نسخهٔ GNU خود Rust استفاده کنید:
+ابزار پیش‌فرض Rust در ویندوز (MSVC) به Visual Studio Build Tools نیاز دارد (نصب‌کنندهٔ Rust خودش پیشنهاد نصبش را می‌دهد).
+برای ساختن **بدون Visual Studio** از نسخهٔ GNU خود Rust همراه MinGW-w64 استفاده کنید:
 
 ```
+winget install -e --id BrechtSanders.WinLibs.POSIX.MSVCRT
 rustup toolchain install stable-x86_64-pc-windows-gnu
 rustup default stable-x86_64-pc-windows-gnu
 build.bat
 ```
+
+`build.bat` و `run.bat` خودشان MinGW-w64 را پیدا می‌کنند (پوشهٔ winget، `C:\mingw64` یا `mingw64` در MSYS2).
+نسخهٔ GNU خود Rust به‌تنهایی کافی نیست، چون کتابخانه‌های `windows` به `dlltool` و `as` نیاز دارند و Rust فقط `dlltool` را همراه دارد.
 
 هر دو روش یک exe تک‌فایلی می‌دهند. GitHub Actions با هر push هر دو روش را می‌سازد و تست کامل را روی ویندوز اجرا می‌کند.
 

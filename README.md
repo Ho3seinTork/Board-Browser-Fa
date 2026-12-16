@@ -43,14 +43,20 @@ Install Rust from <https://rustup.rs>, then:
 * `run.bat`: run from source.
 * `build.bat`: runs the tests and builds `BoardBrowser.exe` here.
 
-The default Rust toolchain on Windows (MSVC) needs Visual Studio Build Tools. To build **without
-Visual Studio or any C compiler**, use Rust's GNU toolchain:
+The default Rust toolchain on Windows (MSVC) needs Visual Studio Build Tools (the Rust installer
+offers to install them). To build **without Visual Studio**, use Rust's GNU toolchain with
+MinGW-w64 (one download, no installer wizard):
 
 ```
+winget install -e --id BrechtSanders.WinLibs.POSIX.MSVCRT
 rustup toolchain install stable-x86_64-pc-windows-gnu
 rustup default stable-x86_64-pc-windows-gnu
 build.bat
 ```
+
+`build.bat` and `run.bat` find MinGW-w64 by themselves (winget's folder, `C:\mingw64`, MSYS2's
+`mingw64`). Rust's GNU toolchain alone is not enough: the `windows` crates need `dlltool` and `as`,
+and Rust only ships `dlltool`.
 
 Both give a single-file exe (see `vendor/README.md` for how the WebView2 loader is handled).
 CI builds both ways on every push and runs the self-test below.

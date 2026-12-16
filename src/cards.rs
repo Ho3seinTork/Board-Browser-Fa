@@ -60,6 +60,8 @@ pub struct Card {
     pub placed: Option<RectI>,
     pub clip: Option<Option<Vec<RectI>>>,
     pub zoom: f64,
+    /// Zoom factors the app set lately; their change events are not the user's.
+    pub zoom_sent: Vec<(f64, Instant)>,
     pub focused: bool,
     pub playing_audio: bool,
     pub memory_low: bool,
@@ -151,6 +153,7 @@ pub fn create(
         placed: None,
         clip: None,
         zoom: 1.0,
+        zoom_sent: Vec::new(),
         focused: false,
         playing_audio: false,
         memory_low: false,

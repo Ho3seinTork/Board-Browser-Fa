@@ -717,10 +717,15 @@ impl App {
             }
             CardEvent::Audio(on) => c.playing_audio = on,
             CardEvent::Zoomed(z) => {
-                // Our own zoom changes match c.zoom. Anything else is the user
-                // zooming the page (Ctrl+wheel, Ctrl+plus/minus, Ctrl+0): zoom
-                // the board around the mouse instead.
-                if z.is_finite() && z > 0.0 && (z - c.zoom).abs() > 0.005 {
+                // Each zoom the app sets comes back here once: consume it. Anything
+                // else is the user zooming the page (Ctrl+wheel, Ctrl+plus/minus,
+                // Ctrl+0): zoom the board around the mouse instead.
+                c.zoom_sent
+                    .retain(|(_, t)| t.elapsed() < Duration::from_secs(3));
+                let ours = c.zoom_sent.iter().position(|(v, _)| (v - z).abs() < 0.002);
+                if let Some(i) = ours {
+                    c.zoom_sent.remove(i);
+                } else if z.is_finite() && z > 0.0 && (z - c.zoom).abs() > 0.005 {
                     let ratio = z / c.zoom;
                     c.zoom = z;
                     let (x, y) = native::cursor_in_client(HWND(self.window.hwnd() as _));
@@ -882,6 +887,10 @@ impl App {
             if (z - c.zoom).abs() > 0.004 {
                 let _ = c.webview.zoom(z);
                 c.zoom = z;
+                c.zoom_sent.push((z, Instant::now()));
+                if c.zoom_sent.len() > 64 {
+                    c.zoom_sent.drain(0..32);
+                }
             }
             if !c.shown {
                 let _ = c.webview.set_visible(true);
