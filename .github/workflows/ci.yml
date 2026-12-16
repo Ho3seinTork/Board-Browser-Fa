@@ -1,0 +1,101 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core-and-ui:
+    name: Core tests + board UI tests (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core logic tests
+        run: cargo test -p bb-core
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Chromium for the UI tests
+        run: |
+          npm install --no-save --no-package-lock playwright@1
+          npx playwright install --with-deps chromium
+      - name: Board UI tests
+        run: |
+          mkdir -p ui-shots
+          node tests/ui.test.cjs ui-shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: ui-shots
+
+  windows:
+    name: Windows build + full self-test (MSVC)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust version
+        run: rustc --version; cargo --version
+      - name: Core logic tests
+        run: cargo test -p bb-core --locked
+      - name: Build BoardBrowser.exe
+        run: cargo build --release --locked
+      - name: Check the exe is a single file
+        shell: pwsh
+        run: |
+          $exe = "target\release\BoardBrowser.exe"
+          "{0:N0} bytes" -f (Get-Item $exe).Length
+          $bytes = [IO.File]::ReadAllBytes($exe)
+          $text = [Text.Encoding]::ASCII.GetString($bytes)
+          if ($text -match "WebView2Loader\.dll") { "the exe imports WebView2Loader.dll"; exit 1 }
+      - name: Self-test (real input, real sites, restart and restore)
+        shell: pwsh
+        run: ./scripts/selftest.ps1 -Exe target\release\BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\selftest-out" -Phases "1,2"
+      - name: Publish exe and results to the ci-results branch
+        if: always()
+        shell: pwsh
+        run: ./scripts/publish_results.ps1 -Branch ci-results -Exe target\release\BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\selftest-out" -Token "${{ secrets.GITHUB_TOKEN }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: BoardBrowser-windows
+          path: |
+            target/release/BoardBrowser.exe
+            selftest-out
+
+  windows-gnu:
+    name: Windows build without Visual Studio (GNU) + smoke test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the GNU Rust toolchain
+        run: rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal
+      - name: Build with only Windows and Rust on PATH
+        shell: pwsh
+        run: |
+          # No Visual Studio, MinGW, MSYS2 or Strawberry Perl: only Windows and cargo.
+          $env:PATH = "$env:USERPROFILE\.cargo\bin;C:\Windows\System32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0"
+          foreach ($tool in "gcc", "cl", "link", "windres") {
+            $found = Get-Command $tool -ErrorAction SilentlyContinue
+            if ($found) { "$tool found at $($found.Source)" } else { "$tool: not on PATH (good)" }
+          }
+          cargo +stable-x86_64-pc-windows-gnu build --release --locked --target x86_64-pc-windows-gnu
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "{0:N0} bytes" -f (Get-Item target\x86_64-pc-windows-gnu\release\BoardBrowser.exe).Length
+      - name: Smoke test
+        shell: pwsh
+        run: ./scripts/selftest.ps1 -Exe target\x86_64-pc-windows-gnu\release\BoardBrowser.exe -Out "$env:GITHUB_WORKSPACE\smoke-out" -Phases "3"
+      - name: Publish results to the ci-results-gnu branch
+        if: always()
+        shell: pwsh
+        run: ./scripts/publish_results.ps1 -Branch ci-results-gnu -Exe target\x86_64-pc-windows-gnu\release\BoardBrowser.exe -Results "$env:GITHUB_WORKSPACE\smoke-out" -Token "${{ secrets.GITHUB_TOKEN }}"
